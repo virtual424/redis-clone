@@ -20,6 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
+import jakarta.annotation.PreDestroy;
 
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
@@ -468,8 +469,11 @@ public final class AppendOnlyFileManager {
 	}
 
 	/**
-	 * Gracefully stops the rewrite executor.
+	 * Gracefully stops the rewrite executor. Called by Spring
+	 * when the context closes, after AsyncRedisServer has
+	 * stopped, because the server depends on this bean.
 	 */
+	@PreDestroy
 	public void shutdown() {
 		rewriteExecutor.shutdown();
 	}

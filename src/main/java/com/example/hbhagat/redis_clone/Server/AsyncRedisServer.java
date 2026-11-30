@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -434,6 +435,26 @@ public final class AsyncRedisServer implements CommandLineRunner {
 				 */
 			}
 		}
+	}
+
+	/**
+	 * Graceful shutdown, called by Spring when the context
+	 * closes:
+	 *
+	 * 1. stop(): no new batch, wait for the current one,
+	 *    wake the selector, close the server socket.
+	 * 2. awaitTermination(): the event loop closes every
+	 *    client and its thread ends.
+	 */
+	@PreDestroy
+	public void shutdown() {
+		log.info("Redis server shutdown initiated");
+
+		stop();
+
+		awaitTermination();
+
+		log.info("Redis server shutdown completed");
 	}
 
 	/**
