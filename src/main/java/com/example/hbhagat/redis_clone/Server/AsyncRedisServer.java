@@ -61,8 +61,6 @@ public final class AsyncRedisServer implements CommandLineRunner {
 
 	private volatile ServerSocketChannel serverChannel;
 
-	private volatile boolean started = false;
-
 	/*
 	 * Port actually bound; differs from the configured port
 	 * when port 0 (any free port) is used, e.g. in tests.
@@ -71,16 +69,13 @@ public final class AsyncRedisServer implements CommandLineRunner {
 
 	/**
 	 * Starts the asynchronous Redis TCP server.
+	 *
+	 * Private: the only caller is run(), which Spring calls
+	 * once and which hands start() to the single-thread
+	 * event-loop executor. start() can never run twice at the
+	 * same time, so it needs no "started" guard.
 	 */
-	public void start() throws IOException {
-		synchronized (this) {
-			if (started) {
-				return;
-			}
-
-			started = true;
-		}
-
+	private void start() throws IOException {
 		log.info("Starting asynchronous TCP server on {}:{}", redisProperties.getHost(), redisProperties.getPort());
 
 		/*
@@ -122,10 +117,6 @@ public final class AsyncRedisServer implements CommandLineRunner {
 			this.serverChannel = null;
 			this.selector = null;
 			this.boundPort = -1;
-
-			synchronized (this) {
-				started = false;
-			}
 
 			/*
 			 * Make sure lifecycle is in the final state.
