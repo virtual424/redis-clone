@@ -74,7 +74,7 @@ public final class AsyncRedisServer implements CommandLineRunner {
 	 * Private: the only caller is run(), which Spring calls
 	 * once and which hands start() to the single-thread
 	 * event-loop executor. start() can never run twice at the
-	 * same time, so it needs no "started" guard.
+	 * same time, so it needs no idempotency guard.
 	 */
 	private void start() throws IOException {
 		log.info("Starting asynchronous TCP server on {}:{}", redisProperties.getHost(), redisProperties.getPort());
