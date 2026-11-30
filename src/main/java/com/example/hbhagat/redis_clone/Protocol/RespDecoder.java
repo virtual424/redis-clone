@@ -7,45 +7,19 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class RespDecoder {
-
 	private RespDecoder() {}
 
-	/**
-	 * Result of decoding as many complete commands as the
-	 * buffer currently holds.
-	 *
-	 * consumed = number of bytes that belong to the complete
-	 * commands. Bytes after it are the start of a command
-	 * whose remaining bytes have not arrived yet.
-	 */
 	public record DecodeResult(List<RespArray> commands, int consumed) {}
 
-	/**
-	 * Thrown when the buffer ends in the middle of a frame.
-	 *
-	 * This is not a protocol error: TCP is a byte stream, so a
-	 * command can arrive split across several reads. The caller
-	 * keeps the bytes and tries again after the next read.
-	 */
 	static final class IncompleteFrameException extends IOException {
-
 		IncompleteFrameException(String message) {
 			super(message);
 		}
 	}
 
-	/**
-	 * Decodes every complete command in data[0, length).
-	 *
-	 * A partial command at the end is left unconsumed instead
-	 * of being treated as an error. Malformed input still
-	 * throws IOException.
-	 */
 	public static DecodeResult decodeAvailable(byte[] data, int length) throws IOException {
 		Cursor cursor = new Cursor(data, length);
-
 		List<RespArray> commands = new ArrayList<>();
-
 		int consumed = 0;
 
 		while (true) {
@@ -53,7 +27,6 @@ public final class RespDecoder {
 
 			if (!cursor.hasRemaining()) {
 				consumed = cursor.position();
-
 				break;
 			}
 
@@ -67,14 +40,9 @@ public final class RespDecoder {
 				}
 
 				commands.add(array);
-
 				consumed = cursor.position();
 			} catch (IncompleteFrameException e) {
-				/*
-				 * Wait for the rest of this frame.
-				 */
 				consumed = frameStart;
-
 				break;
 			}
 		}
@@ -82,9 +50,6 @@ public final class RespDecoder {
 		return new DecodeResult(commands, consumed);
 	}
 
-	/**
-	 * Decodes a buffer that must contain only complete commands.
-	 */
 	public static List<RespArray> decode(byte[] data) throws IOException {
 		DecodeResult result = decodeAvailable(data, data.length);
 
@@ -146,9 +111,7 @@ public final class RespDecoder {
 		}
 
 		byte[] bytes = Arrays.copyOfRange(cursor.data(), cursor.position(), cursor.position() + length);
-
 		cursor.skip(length);
-
 		expectCRLF(cursor);
 
 		return new RespBulkString(bytes);
@@ -161,10 +124,6 @@ public final class RespDecoder {
 			throw new IOException("Invalid Array length: " + count);
 		}
 
-		/*
-		 * Do not trust the declared count for pre-sizing:
-		 * a client could announce a huge array.
-		 */
 		List<RespValue> values = new ArrayList<>(Math.max(0, Math.min(count, 1024)));
 
 		for (int i = 0; i < count; i++) {
@@ -190,7 +149,6 @@ public final class RespDecoder {
 		while (cursor.hasRemaining()) {
 			if (cursor.current() == '\r') {
 				int end = cursor.position();
-
 				expectCRLF(cursor);
 
 				return Arrays.copyOfRange(cursor.data(), start, end);
@@ -229,14 +187,8 @@ public final class RespDecoder {
 	}
 
 	private static final class Cursor {
-
 		private final byte[] data;
-
-		/*
-		 * Bytes at index >= limit are not part of the input.
-		 */
 		private final int limit;
-
 		private int position;
 
 		Cursor(byte[] data, int limit) {

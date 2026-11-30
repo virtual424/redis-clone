@@ -11,11 +11,8 @@ public record RespBulkString(byte[] value) implements RespValue {
 		}
 
 		byte[] prefix = ("$" + value.length + "\r\n").getBytes(StandardCharsets.UTF_8);
-
 		byte[] suffix = "\r\n".getBytes(StandardCharsets.UTF_8);
-
 		byte[] result = new byte[prefix.length + value.length + suffix.length];
-
 		System.arraycopy(prefix, 0, result, 0, prefix.length);
 		System.arraycopy(value, 0, result, prefix.length, value.length);
 		System.arraycopy(suffix, 0, result, prefix.length + value.length, suffix.length);

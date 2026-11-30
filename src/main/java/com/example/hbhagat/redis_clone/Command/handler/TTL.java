@@ -14,9 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class TTL implements CommandHandler {
-
 	private final RedisStore store;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -31,7 +29,6 @@ public final class TTL implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-
 		RedisObject object = store.peek(key);
 
 		if (object == null) {

@@ -14,7 +14,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CommandReaderTest {
-
 	private static byte[] resp(String... parts) {
 		StringBuilder sb = new StringBuilder("*" + parts.length + "\r\n");
 
@@ -31,15 +30,10 @@ class CommandReaderTest {
 
 		for (int split = 1; split < frame.length; split++) {
 			CommandReader reader = new CommandReader();
-
 			List<RedisCommand> first = reader.accept(Arrays.copyOfRange(frame, 0, split), split);
-
 			assertTrue(first.isEmpty(), "no command before all bytes arrive (split " + split + ")");
-
 			byte[] rest = Arrays.copyOfRange(frame, split, frame.length);
-
 			List<RedisCommand> second = reader.accept(rest, rest.length);
-
 			assertEquals(1, second.size(), "split at " + split);
 			assertEquals("SET", second.get(0).name());
 			assertEquals("hello world", second.get(0).argument(1));
@@ -56,25 +50,19 @@ class CommandReaderTest {
 		}
 
 		byte[] data = out.toByteArray();
-
 		List<RedisCommand> commands = new CommandReader().accept(data, data.length);
-
 		assertEquals(1000, commands.size());
 	}
 
 	@Test
 	void valueLargerThanReadChunkIsReassembled() throws IOException {
 		String big = "x".repeat(200_000);
-
 		byte[] frame = resp("SET", "big", big);
-
 		CommandReader reader = new CommandReader();
-
 		List<RedisCommand> result = new ArrayList<>();
 
 		for (int offset = 0; offset < frame.length; offset += 16 * 1024) {
 			int end = Math.min(frame.length, offset + 16 * 1024);
-
 			result.addAll(reader.accept(Arrays.copyOfRange(frame, offset, end), end - offset));
 		}
 
@@ -86,21 +74,14 @@ class CommandReaderTest {
 	void completeAndPartialCommandInSameRead() throws IOException {
 		byte[] first = resp("PING");
 		byte[] second = resp("ECHO", "hi");
-
 		byte[] data = new byte[first.length + 5];
-
 		System.arraycopy(first, 0, data, 0, first.length);
 		System.arraycopy(second, 0, data, first.length, 5);
-
 		CommandReader reader = new CommandReader();
-
 		assertEquals(1, reader.accept(data, data.length).size());
 		assertEquals(5, reader.pendingBytes());
-
 		byte[] rest = Arrays.copyOfRange(second, 5, second.length);
-
 		List<RedisCommand> commands = reader.accept(rest, rest.length);
-
 		assertEquals(1, commands.size());
 		assertEquals("hi", commands.get(0).argument(0));
 	}
@@ -108,11 +89,8 @@ class CommandReaderTest {
 	@Test
 	void malformedInputIsStillRejected() {
 		byte[] data = "*1\r\n:42\r\n".getBytes(StandardCharsets.UTF_8);
-
 		assertThrows(IOException.class, () -> new CommandReader().accept(data, data.length));
-
 		byte[] badType = "?oops\r\n".getBytes(StandardCharsets.UTF_8);
-
 		assertThrows(IOException.class, () -> new CommandReader().accept(badType, badType.length));
 	}
 }

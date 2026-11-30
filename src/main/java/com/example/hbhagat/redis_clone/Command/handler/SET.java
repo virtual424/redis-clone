@@ -22,17 +22,11 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class SET implements CommandHandler {
-
 	private static final long INVALID_SYNTAX = Long.MIN_VALUE;
-
 	private static final long INVALID_EXPIRATION = Long.MIN_VALUE + 1;
-
 	private final RedisStore store;
-
 	private final RedisProperties properties;
-
 	private final EvictionManager evictionManager;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -49,9 +43,7 @@ public final class SET implements CommandHandler {
 		}
 
 		String key = args.get(0).utf8();
-
 		byte[] value = args.get(1).value();
-
 		long expirationMs = parseExpiration(args);
 
 		if (expirationMs == INVALID_SYNTAX) {
@@ -64,39 +56,19 @@ public final class SET implements CommandHandler {
 
 		mutationCoordinator.execute(() -> {
 			List<RedisCommand> mutations = new ArrayList<>();
-
-			/*
-			 * SET of an existing key does not
-			 * consume another key slot.
-			 *
-			 * Expired existing keys should be
-			 * treated as absent.
-			 */
 			RedisObject existing = store.peek(key);
 
 			if (existing != null && existing.isExpired()) {
 				store.deleteIfSame(key, existing);
-
 				existing = null;
 			}
 
 			boolean newKey = existing == null;
-
 			int keysLimit = properties.getKeysLimit();
 
-			/*
-			 * Eviction is required only when a
-			 * genuinely new key would exceed capacity.
-			 */
 			if (newKey && keysLimit > 0 && store.size() >= keysLimit) {
 				List<String> selectedKeys = evictionManager.selectKeys(store);
 
-				/*
-				 * The policy only selected keys.
-				 *
-				 * The mutation layer performs the
-				 * actual deletion.
-				 */
 				for (String evictedKey : selectedKeys) {
 					if (evictedKey == null) {
 						continue;
@@ -109,27 +81,13 @@ public final class SET implements CommandHandler {
 					}
 
 					if (store.deleteIfSame(evictedKey, evictedObject)) {
-						/*
-						 * This DEL MUST appear before
-						 * SET in the mutation.
-						 */
 						mutations.add(RedisCommand.of("DEL", evictedKey));
 					}
 				}
 			}
 
-			/*
-			 * SET itself.
-			 */
 			RedisObject object = store.newObject(value, expirationMs);
-
 			store.put(key, object);
-
-			/*
-			 * Log the plain SET, then the deadline as an
-			 * absolute time. Logging "EX 10" would restart
-			 * the 10 seconds every time the AOF is replayed.
-			 */
 			mutations.add(RedisCommand.ofBytes("SET", args.get(0).value(), value));
 
 			if (object.hasExpiration()) {
@@ -164,10 +122,6 @@ public final class SET implements CommandHandler {
 				return INVALID_EXPIRATION;
 			}
 
-			/*
-			 * Redis SET EX requires a positive
-			 * expiration.
-			 */
 			if (seconds <= 0) {
 				return INVALID_EXPIRATION;
 			}

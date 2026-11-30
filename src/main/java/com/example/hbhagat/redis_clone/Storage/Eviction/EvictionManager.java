@@ -12,14 +12,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class EvictionManager {
-
 	private final RedisProperties properties;
-
 	private final Map<String, EvictionPolicy> policies;
 
 	public EvictionManager(RedisProperties properties, List<EvictionPolicy> evictionPolicies) {
 		this.properties = Objects.requireNonNull(properties, "RedisProperties cannot be null");
-
 		Objects.requireNonNull(evictionPolicies, "Eviction policies cannot be null");
 
 		this.policies =
@@ -36,15 +33,6 @@ public final class EvictionManager {
 				);
 	}
 
-	/**
-	 * Strategy Context.
-	 *
-	 * Selects the configured eviction strategy and
-	 * delegates key selection to it.
-	 *
-	 * No deletion occurs here.
-	 * No AOF knowledge exists here.
-	 */
 	public List<String> selectKeys(RedisStore store) {
 		String strategy = properties.getEvictionStrategy();
 

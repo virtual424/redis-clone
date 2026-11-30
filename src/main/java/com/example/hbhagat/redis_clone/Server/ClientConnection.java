@@ -9,21 +9,11 @@ import java.nio.channels.SocketChannel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents one connected Redis client.
- *
- * Transaction state belongs exclusively to this connection.
- */
 public final class ClientConnection {
-
 	private final SocketChannel channel;
-
 	private final FileDescriptorCommunication communication;
-
 	private final CommandReader reader;
-
 	private final List<RedisCommand> transactionQueue = new ArrayList<>();
-
 	private boolean transactionActive;
 
 	public ClientConnection(SocketChannel channel) {
@@ -82,31 +72,12 @@ public final class ClientConnection {
 			return error("ERR EXEC without MULTI");
 		}
 
-		/*
-		 * Copy before changing transaction state.
-		 */
 		List<RedisCommand> commands = List.copyOf(transactionQueue);
-
 		transactionQueue.clear();
 		transactionActive = false;
 
-		/*
-		 * RESP array:
-		 *
-		 * *<count>\r\n
-		 * <response 1>
-		 * <response 2>
-		 * ...
-		 */
-		/*
-		 * Run all queued commands while holding the mutation
-		 * lock, so background expiry cannot delete a key in the
-		 * middle of the transaction. The event loop is single
-		 * threaded, so other clients cannot interleave anyway.
-		 */
 		return coordinator.runExclusively(() -> {
 			java.io.ByteArrayOutputStream response = new java.io.ByteArrayOutputStream();
-
 			response.writeBytes(("*" + commands.size() + "\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
 
 			for (RedisCommand queuedCommand : commands) {

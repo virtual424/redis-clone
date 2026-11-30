@@ -12,23 +12,10 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * PEXPIREAT key unix-time-milliseconds
- *
- * Sets an absolute expiry time. SET ... EX and EXPIRE are
- * written to the AOF in this form, so a key expires at the
- * same moment whether or not the server restarted.
- *
- * Returns 1 if the timeout was set (or the key was deleted
- * because the time is already in the past), 0 if the key
- * does not exist.
- */
 @Component
 @RequiredArgsConstructor
 public final class PEXPIREAT implements CommandHandler {
-
 	private final RedisStore store;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -43,7 +30,6 @@ public final class PEXPIREAT implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-
 		long expiresAt;
 
 		try {
@@ -62,10 +48,6 @@ public final class PEXPIREAT implements CommandHandler {
 			}
 
 			if (object.isExpired() || expiresAt <= System.currentTimeMillis()) {
-				/*
-				 * Already past the deadline: delete now,
-				 * like Redis does.
-				 */
 				boolean wasLive = !object.isExpired();
 
 				if (store.deleteIfSame(key, object)) {
@@ -78,7 +60,6 @@ public final class PEXPIREAT implements CommandHandler {
 			}
 
 			store.setExpiration(key, object, expiresAt);
-
 			result[0] = 1;
 
 			return new Mutation(List.of(command));

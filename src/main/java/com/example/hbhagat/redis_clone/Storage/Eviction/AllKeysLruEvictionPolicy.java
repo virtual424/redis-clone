@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class AllKeysLruEvictionPolicy implements EvictionPolicy {
-
 	private static final int SAMPLE_SIZE = 5;
 
 	@Override
@@ -21,29 +20,16 @@ public final class AllKeysLruEvictionPolicy implements EvictionPolicy {
 		}
 
 		int evictionCount = calculateEvictionCount(keysLimit, evictionRatio);
-
 		List<String> candidates = store.keysSnapshot();
 
 		if (candidates.isEmpty()) {
 			return List.of();
 		}
 
-		/*
-		 * Randomize candidate selection first.
-		 *
-		 * This gives us approximate LRU sampling
-		 * rather than repeatedly inspecting the same
-		 * map iteration order.
-		 */
 		Collections.shuffle(candidates);
-
 		int sampleSize = Math.min(SAMPLE_SIZE, candidates.size());
-
 		List<String> sample = new ArrayList<>(candidates.subList(0, sampleSize));
 
-		/*
-		 * Highest idle time = least recently used.
-		 */
 		sample.sort(
 			Comparator
 				.comparingLong((String key) -> {
@@ -57,7 +43,6 @@ public final class AllKeysLruEvictionPolicy implements EvictionPolicy {
 				})
 				.reversed()
 		);
-
 		int count = Math.min(evictionCount, sample.size());
 
 		return new ArrayList<>(sample.subList(0, count));

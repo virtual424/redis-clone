@@ -3,19 +3,12 @@ package com.example.hbhagat.redis_clone.Storage.Core;
 import java.nio.charset.StandardCharsets;
 
 public final class RedisObjectEncoding {
-
 	private RedisObjectEncoding() {}
 
-	/**
-	 * High 4 bits = type.
-	 */
 	public static byte getType(byte typeEncoding) {
 		return (byte) (typeEncoding & 0xF0);
 	}
 
-	/**
-	 * Low 4 bits = encoding.
-	 */
 	public static byte getEncoding(byte typeEncoding) {
 		return (byte) (typeEncoding & 0x0F);
 	}

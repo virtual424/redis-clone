@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class SimpleFirstEvictionPolicy implements EvictionPolicy {
-
 	@Override
 	public List<String> selectKeys(RedisStore store, int keysLimit, double evictionRatio) {
 		if (store == null || store.size() == 0) {
@@ -20,13 +19,6 @@ public final class SimpleFirstEvictionPolicy implements EvictionPolicy {
 			return List.of();
 		}
 
-		/*
-		 * Simple-first means select the first
-		 * available key.
-		 *
-		 * Actual deletion is performed by
-		 * SET/mutation layer.
-		 */
 		return List.of(candidates.get(0));
 	}
 

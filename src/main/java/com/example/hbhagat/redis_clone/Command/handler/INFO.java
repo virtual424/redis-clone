@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class INFO implements CommandHandler {
-
 	private final KeyspaceStatistics statistics;
 
 	@Override
@@ -22,11 +21,8 @@ public final class INFO implements CommandHandler {
 	@Override
 	public byte[] execute(RedisCommand command) {
 		long keys = statistics.keyCount();
-
 		long expires = statistics.expiringKeyCount();
-
 		long avgTtl = statistics.averageTtl();
-
 		String info = "# Keyspace\r\n" + "db0:keys=" + keys + ",expires=" + expires + ",avg_ttl=" + avgTtl + "\r\n";
 
 		return new RespBulkString(info.getBytes(StandardCharsets.UTF_8)).encode();

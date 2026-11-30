@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class ECHO implements CommandHandler {
-
 	@Override
 	public String command() {
 		return "ECHO";
@@ -19,12 +18,6 @@ public final class ECHO implements CommandHandler {
 			return new RespError("ERR wrong number of arguments for 'echo' command").encode();
 		}
 
-		/*
-		 * Return the original bulk string.
-		 *
-		 * Do not convert it to String and back to bytes.
-		 * ECHO should preserve arbitrary byte content.
-		 */
 		return command.bulk(0).encode();
 	}
 }

@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class MutationLock {
-
 	private final ReentrantLock lock = new ReentrantLock();
 
 	public void lock() {

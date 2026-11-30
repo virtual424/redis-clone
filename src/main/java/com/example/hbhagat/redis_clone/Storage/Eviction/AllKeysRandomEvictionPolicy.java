@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class AllKeysRandomEvictionPolicy implements EvictionPolicy {
-
 	@Override
 	public List<String> selectKeys(RedisStore store, int keysLimit, double evictionRatio) {
 		if (store == null || store.size() == 0) {
@@ -17,7 +16,6 @@ public final class AllKeysRandomEvictionPolicy implements EvictionPolicy {
 		}
 
 		int evictionCount = calculateEvictionCount(keysLimit, evictionRatio);
-
 		List<String> candidates = store.keysSnapshot();
 
 		if (candidates.isEmpty()) {
@@ -25,7 +23,6 @@ public final class AllKeysRandomEvictionPolicy implements EvictionPolicy {
 		}
 
 		Collections.shuffle(candidates);
-
 		int count = Math.min(evictionCount, candidates.size());
 
 		return new ArrayList<>(candidates.subList(0, count));

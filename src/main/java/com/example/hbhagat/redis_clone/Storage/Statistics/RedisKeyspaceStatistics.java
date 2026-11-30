@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class RedisKeyspaceStatistics implements KeyspaceStatistics {
-
 	private final RedisStore store;
 
 	public RedisKeyspaceStatistics(RedisStore store) {
@@ -46,9 +45,7 @@ public final class RedisKeyspaceStatistics implements KeyspaceStatistics {
 	@Override
 	public long averageTtl() {
 		long total = 0;
-
 		long count = 0;
-
 		long now = System.currentTimeMillis();
 
 		for (var entry : store.entriesSnapshot()) {
@@ -65,7 +62,6 @@ public final class RedisKeyspaceStatistics implements KeyspaceStatistics {
 			}
 
 			total += ttl;
-
 			count++;
 		}
 

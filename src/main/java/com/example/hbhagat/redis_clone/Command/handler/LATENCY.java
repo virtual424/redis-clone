@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class LATENCY implements CommandHandler {
-
 	@Override
 	public String command() {
 		return "LATENCY";

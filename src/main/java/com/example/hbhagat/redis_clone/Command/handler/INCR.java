@@ -16,9 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class INCR implements CommandHandler {
-
 	private final RedisStore store;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -33,17 +31,12 @@ public final class INCR implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-
 		long[] result = { 0 };
-
 		String[] error = { null };
 
 		mutationCoordinator.execute(() -> {
 			RedisObject object = store.peek(key);
 
-			/*
-			 * Missing key behaves as integer 0.
-			 */
 			if (object == null) {
 				object =
 					store.newObject(
@@ -56,11 +49,6 @@ public final class INCR implements CommandHandler {
 				store.put(key, object);
 			}
 
-			/*
-			 * Lazy expiration.
-			 *
-			 * An expired key behaves as missing.
-			 */
 			if (object.isExpired()) {
 				store.deleteIfSame(key, object);
 
@@ -104,23 +92,12 @@ public final class INCR implements CommandHandler {
 			}
 
 			long incremented = current + 1;
-
 			byte[] newValue = String.valueOf(incremented).getBytes(StandardCharsets.UTF_8);
-
 			RedisObject newObject = store.newObject(newValue, -1, RedisObject.TYPE_STRING, RedisObject.ENCODING_INT);
-
-			/*
-			 * INCR preserves TTL.
-			 */
 			newObject.setExpiration(object.getExpiresAt());
-
 			store.put(key, newObject);
-
 			result[0] = incremented;
 
-			/*
-			 * Logical mutation.
-			 */
 			return new Mutation(List.of(command));
 		});
 

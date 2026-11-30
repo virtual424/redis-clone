@@ -10,20 +10,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Minimal blocking RESP client for tests.
- *
- * Replies map to: simple and bulk strings -> String (nil -> null),
- * integers -> Long, arrays -> List, errors -> RespClient.Error.
- */
 public final class RespClient implements AutoCloseable {
-
 	public record Error(String message) {}
 
 	private final Socket socket;
-
 	private final OutputStream out;
-
 	private final InputStream in;
 
 	public RespClient(int port) throws IOException {
@@ -35,12 +26,10 @@ public final class RespClient implements AutoCloseable {
 
 	public static byte[] encode(String... parts) {
 		ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-
 		buffer.writeBytes(("*" + parts.length + "\r\n").getBytes(StandardCharsets.UTF_8));
 
 		for (String part : parts) {
 			byte[] bytes = part.getBytes(StandardCharsets.UTF_8);
-
 			buffer.writeBytes(("$" + bytes.length + "\r\n").getBytes(StandardCharsets.UTF_8));
 			buffer.writeBytes(bytes);
 			buffer.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
@@ -86,9 +75,6 @@ public final class RespClient implements AutoCloseable {
 		};
 	}
 
-	/**
-	 * True if the server closed the connection.
-	 */
 	public boolean isClosedByServer() {
 		try {
 			return in.read() == -1;
@@ -103,7 +89,6 @@ public final class RespClient implements AutoCloseable {
 		}
 
 		byte[] bytes = in.readNBytes(length);
-
 		in.readNBytes(2);
 
 		return new String(bytes, StandardCharsets.UTF_8);
@@ -111,7 +96,6 @@ public final class RespClient implements AutoCloseable {
 
 	private String readLine() throws IOException {
 		ByteArrayOutputStream line = new ByteArrayOutputStream();
-
 		int b;
 
 		while ((b = in.read()) != -1) {

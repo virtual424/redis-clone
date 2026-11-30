@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ActiveExpiryTest {
-
 	@TempDir
 	Path dir;
 
@@ -29,15 +28,8 @@ class ActiveExpiryTest {
 			}
 
 			assertEquals(250, redis.store.size());
-
 			Thread.sleep(1_100);
-
-			/*
-			 * Every sampled key is expired, so one cycle keeps
-			 * repeating until the expired keys are gone.
-			 */
 			int deleted = redis.expiration.deleteExpiredKeys();
-
 			assertEquals(200, deleted);
 			assertEquals(50, redis.store.size());
 			assertEquals(0, redis.store.volatileKeyCount());
@@ -52,11 +44,8 @@ class ActiveExpiryTest {
 			}
 
 			client.call("SET", "short", "v", "EX", "1");
-
 			Thread.sleep(1_100);
-
 			int deleted = redis.expiration.deleteExpiredKeys();
-
 			assertTrue(deleted <= 1, "one cycle samples about 20 of 1001 keys and stops");
 			assertTrue(redis.store.size() >= 1_000);
 		}
@@ -68,15 +57,10 @@ class ActiveExpiryTest {
 			client.call("SET", "a", "1", "EX", "100");
 			client.call("SET", "b", "1");
 			client.call("EXPIRE", "b", "100");
-
 			assertEquals(2, redis.store.volatileKeyCount());
-
 			client.call("SET", "a", "2");
-
 			assertEquals(1, redis.store.volatileKeyCount(), "plain SET clears the TTL");
-
 			client.call("DEL", "b");
-
 			assertEquals(0, redis.store.volatileKeyCount());
 		}
 	}
@@ -94,9 +78,7 @@ class ActiveExpiryTest {
 
 		for (int round = 0; round < 50; round++) {
 			List<String> sample = index.sample(20);
-
 			Set<String> unique = new HashSet<>(sample);
-
 			assertEquals(20, unique.size());
 			assertTrue(!unique.contains("k5") && !unique.contains("k99"));
 		}

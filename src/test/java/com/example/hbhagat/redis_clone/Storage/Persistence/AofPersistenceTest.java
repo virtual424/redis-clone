@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class AofPersistenceTest {
-
 	@TempDir
 	Path dir;
 
@@ -47,10 +46,8 @@ class AofPersistenceTest {
 		}
 
 		long sizeAfterFirstRun = Files.size(aof());
-
 		new TestRedis(aof()).close();
 		new TestRedis(aof()).close();
-
 		assertEquals(sizeAfterFirstRun, Files.size(aof()));
 	}
 
@@ -63,15 +60,12 @@ class AofPersistenceTest {
 		}
 
 		String log = Files.readString(aof(), StandardCharsets.UTF_8);
-
 		assertTrue(log.contains("PEXPIREAT"), "expiry is logged as an absolute time");
 		assertFalse(log.contains("\r\nEX\r\n"), "relative EX is not logged");
-
 		Thread.sleep(1_100);
 
 		try (TestRedis redis = new TestRedis(aof()); RespClient client = redis.client()) {
 			long ttl = (Long) client.call("TTL", "session");
-
 			assertTrue(ttl >= 97 && ttl <= 99, "TTL kept counting down while the server was off, got " + ttl);
 			assertEquals("abc", client.call("GET", "session"));
 		}
@@ -100,16 +94,11 @@ class AofPersistenceTest {
 		}
 
 		long goodSize = Files.size(aof());
-
-		/*
-		 * Simulate a crash in the middle of writing a command.
-		 */
 		Files.write(aof(), "*3\r\n$3\r\nSET\r\n$4\r\nhal".getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
 
 		try (TestRedis redis = new TestRedis(aof()); RespClient client = redis.client()) {
 			assertEquals("1", client.call("GET", "ok"));
 			assertEquals(goodSize, Files.size(aof()));
-
 			client.call("SET", "after", "crash");
 		}
 
@@ -126,11 +115,8 @@ class AofPersistenceTest {
 			}
 
 			client.call("SET", "session", "abc", "EX", "100");
-
 			long before = Files.size(aof());
-
 			assertEquals("OK", client.call("BGREWRITEAOF"));
-
 			long deadline = System.currentTimeMillis() + 5_000;
 
 			while (Files.size(aof()) >= before && System.currentTimeMillis() < deadline) {
@@ -142,9 +128,7 @@ class AofPersistenceTest {
 
 		try (TestRedis redis = new TestRedis(aof()); RespClient client = redis.client()) {
 			assertEquals("100", client.call("GET", "counter"));
-
 			long ttl = (Long) client.call("TTL", "session");
-
 			assertTrue(ttl > 90, "expiry survives the rewrite, got " + ttl);
 		}
 	}

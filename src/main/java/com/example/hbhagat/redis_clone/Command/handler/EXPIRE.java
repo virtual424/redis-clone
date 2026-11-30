@@ -14,9 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class EXPIRE implements CommandHandler {
-
 	private final RedisStore store;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -31,7 +29,6 @@ public final class EXPIRE implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-
 		long seconds;
 
 		try {
@@ -40,15 +37,11 @@ public final class EXPIRE implements CommandHandler {
 			return new RespError("ERR value is not an integer or out of range").encode();
 		}
 
-		/*
-		 * EXPIRE accepts non-negative seconds.
-		 */
 		if (seconds < 0) {
 			return new RespInteger(0).encode();
 		}
 
 		final long[] result = { 0 };
-
 		final long finalSeconds = seconds;
 
 		mutationCoordinator.execute(() -> {
@@ -73,14 +66,8 @@ public final class EXPIRE implements CommandHandler {
 			}
 
 			store.setExpiration(key, object, expiresAt);
-
 			result[0] = 1;
 
-			/*
-			 * Persist the absolute deadline, not the relative
-			 * seconds, so replaying the AOF later does not
-			 * extend the key's life.
-			 */
 			return new Mutation(java.util.List.of(RedisCommand.of("PEXPIREAT", key, String.valueOf(expiresAt))));
 		});
 

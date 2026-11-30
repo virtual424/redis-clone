@@ -34,29 +34,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Wires the server by hand, the same way Spring does, so tests
- * can start and restart a real server on a free port in
- * milliseconds without an application context.
- */
 public final class TestRedis implements AutoCloseable {
-
 	public final RedisProperties properties;
-
 	public final RedisStore store;
-
 	public final AppendOnlyFileManager aof;
-
 	public final MutationCoordinator mutations;
-
 	public final ExpirationManager expiration;
-
 	public final AsyncRedisServer server;
 
-	/**
-	 * Starts a server on a free port. The customizer can change
-	 * any property before startup.
-	 */
 	public TestRedis(Path aofFile, Consumer<RedisProperties> customizer) throws Exception {
 		properties = new RedisProperties();
 		properties.setHost("127.0.0.1");
@@ -64,9 +49,7 @@ public final class TestRedis implements AutoCloseable {
 		properties.setKeysLimit(10_000);
 		properties.setEvictionStrategy("allkeys-lru");
 		properties.setAofFile(aofFile.toString());
-
 		customizer.accept(properties);
-
 		store = new RedisStore();
 		aof = new AppendOnlyFileManager(properties, store);
 		mutations = new MutationCoordinator(aof);
@@ -94,13 +77,9 @@ public final class TestRedis implements AutoCloseable {
 			new TTL(store, mutations),
 			new UNKNOWN()
 		);
-
 		CommandDispatcher dispatcher = new CommandDispatcher(handlers);
-
 		server = new AsyncRedisServer(properties, dispatcher, new ServerLifecycle(), new AofLoader(properties, aof, dispatcher), mutations);
-
 		server.run();
-
 		long deadline = System.currentTimeMillis() + 5_000;
 
 		while (server.port() <= 0) {

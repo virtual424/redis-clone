@@ -13,9 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class DEL implements CommandHandler {
-
 	private final RedisStore store;
-
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -42,10 +40,6 @@ public final class DEL implements CommandHandler {
 				return Mutation.empty();
 			}
 
-			/*
-			 * The original DEL command accurately
-			 * represents the logical mutation.
-			 */
 			return new Mutation(java.util.List.of(command));
 		});
 

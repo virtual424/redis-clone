@@ -10,13 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class RedisStore {
-
 	private final Map<String, RedisObject> store = new ConcurrentHashMap<>();
-
-	/*
-	 * Keys that have a TTL, kept separately (like Redis's
-	 * "expires" dictionary) so active expiry can sample them.
-	 */
 	private final VolatileKeyIndex volatileKeys = new VolatileKeyIndex();
 
 	public RedisObject newObject(byte[] value, long durationMs) {
@@ -37,7 +31,6 @@ public final class RedisStore {
 		}
 
 		object.touch();
-
 		store.put(key, object);
 
 		if (object.hasExpiration()) {
@@ -47,27 +40,15 @@ public final class RedisStore {
 		}
 	}
 
-	/**
-	 * Sets an absolute expiry on an existing key and makes it
-	 * visible to active expiry.
-	 */
 	public void setExpiration(String key, RedisObject object, long expiresAt) {
 		object.setExpiration(expiresAt);
-
 		volatileKeys.add(key);
 	}
 
-	/**
-	 * Random keys that have a TTL, for active expiry.
-	 */
 	public List<String> sampleVolatileKeys(int count) {
 		return volatileKeys.sample(count);
 	}
 
-	/**
-	 * Drops a key from the TTL index when it no longer has a
-	 * TTL (stale entry found while sampling).
-	 */
 	public void forgetVolatile(String key) {
 		volatileKeys.remove(key);
 	}
@@ -76,23 +57,10 @@ public final class RedisStore {
 		return volatileKeys.size();
 	}
 
-	/**
-	 * Raw lookup.
-	 *
-	 * Does NOT:
-	 * - check expiration
-	 * - remove expired key
-	 * - update LRU
-	 */
 	public RedisObject peek(String key) {
 		return store.get(key);
 	}
 
-	/**
-	 * Normal read.
-	 *
-	 * Performs lazy expiration and updates LRU.
-	 */
 	public RedisObject get(String key) {
 		RedisObject object = store.get(key);
 
@@ -123,12 +91,6 @@ public final class RedisStore {
 		return removed;
 	}
 
-	/**
-	 * Compare-and-delete.
-	 *
-	 * Useful for lazy expiration because another thread
-	 * may have replaced the key after it was observed.
-	 */
 	public boolean deleteIfSame(String key, RedisObject expected) {
 		if (key == null || expected == null) {
 			return false;
@@ -155,17 +117,10 @@ public final class RedisStore {
 		return Set.copyOf(store.keySet());
 	}
 
-	/**
-	 * Snapshot specifically intended for
-	 * eviction/expiration algorithms.
-	 */
 	public List<String> keysSnapshot() {
 		return new ArrayList<>(store.keySet());
 	}
 
-	/**
-	 * Snapshot for statistics and AOF rewrite.
-	 */
 	public List<Map.Entry<String, RedisObject>> entriesSnapshot() {
 		return new ArrayList<>(store.entrySet());
 	}

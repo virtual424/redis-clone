@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class SLEEP implements CommandHandler {
-
 	@Override
 	public String command() {
 		return "SLEEP";
@@ -28,19 +27,10 @@ public final class SLEEP implements CommandHandler {
 			return new RespError("ERR value is not an integer or out of range").encode();
 		}
 
-		/*
-		 * A negative sleep duration has no useful meaning.
-		 * Treat it as an invalid duration rather than allowing
-		 * Thread.sleep() to throw IllegalArgumentException.
-		 */
 		if (durationSeconds < 0) {
 			return new RespError("ERR invalid sleep duration").encode();
 		}
 
-		/*
-		 * Avoid multiplying seconds by 1000 manually because
-		 * large values can overflow.
-		 */
 		final long durationMillis;
 
 		try {
@@ -52,12 +42,6 @@ public final class SLEEP implements CommandHandler {
 		try {
 			Thread.sleep(durationMillis);
 		} catch (InterruptedException e) {
-			/*
-			 * Restore the interruption status.
-			 *
-			 * The command itself does not own the thread lifecycle,
-			 * so we should not silently swallow interruption.
-			 */
 			Thread.currentThread().interrupt();
 
 			return new RespError("ERR command interrupted").encode();

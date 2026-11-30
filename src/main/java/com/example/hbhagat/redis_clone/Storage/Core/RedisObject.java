@@ -7,38 +7,21 @@ import lombok.Getter;
 
 @Getter
 public final class RedisObject {
-
 	public static final byte TYPE_STRING = 0;
-
 	public static final byte ENCODING_RAW = 0;
 	public static final byte ENCODING_INT = 1;
 	public static final byte ENCODING_EMBSTR = 8;
-
 	private final byte[] value;
-
 	private final byte type;
-
 	private final byte encoding;
-
-	/**
-	 * -1 means no expiration.
-	 */
 	private long expiresAt;
-
-	/**
-	 * Approximate Redis-style LRU clock.
-	 */
 	private long lastAccessedAt;
 
 	public RedisObject(byte[] value, byte type, byte encoding, long expiresAt) {
 		this.value = value == null ? new byte[0] : Arrays.copyOf(value, value.length);
-
 		this.type = type;
-
 		this.encoding = encoding;
-
 		this.expiresAt = expiresAt;
-
 		this.lastAccessedAt = LRUClock.currentClock();
 	}
 

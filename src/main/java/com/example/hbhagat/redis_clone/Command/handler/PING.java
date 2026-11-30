@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class PING implements CommandHandler {
-
 	@Override
 	public String command() {
 		return "PING";
@@ -20,22 +19,10 @@ public final class PING implements CommandHandler {
 			return new RespError("ERR wrong number of arguments for 'ping' command").encode();
 		}
 
-		/*
-		 * PING
-		 *
-		 * -> +PONG
-		 */
 		if (command.size() == 0) {
 			return new RespSimpleString("PONG").encode();
 		}
 
-		/*
-		 * PING message
-		 *
-		 * -> returns the supplied bulk string.
-		 *
-		 * Use bulk() so arbitrary bytes are preserved.
-		 */
 		return command.bulk(0).encode();
 	}
 }

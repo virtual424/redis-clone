@@ -6,9 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class RedisCommand {
-
 	private final String name;
-
 	private final List<RespBulkString> arguments;
 
 	public RedisCommand(String name, List<RespBulkString> arguments) {
@@ -21,25 +19,13 @@ public final class RedisCommand {
 		}
 
 		this.name = name.toUpperCase();
-
 		this.arguments = List.copyOf(arguments);
 	}
 
-	/**
-	 * Creates a command from RESP bulk-string arguments.
-	 */
 	public static RedisCommand of(String name, List<RespBulkString> arguments) {
 		return new RedisCommand(name, arguments);
 	}
 
-	/**
-	 * Creates a command using String arguments.
-	 *
-	 * Useful for internally generated commands such as:
-	 *
-	 * SET key value EX 10
-	 * DEL key
-	 */
 	public static RedisCommand of(String name, String... arguments) {
 		List<RespBulkString> bulkStrings = new ArrayList<>(arguments.length);
 
@@ -54,12 +40,6 @@ public final class RedisCommand {
 		return new RedisCommand(name, bulkStrings);
 	}
 
-	/**
-	 * Creates a command using raw byte arguments.
-	 *
-	 * This is important for AOF rewrite because
-	 * Redis values are binary-safe.
-	 */
 	public static RedisCommand ofBytes(String name, byte[]... arguments) {
 		List<RespBulkString> bulkStrings = new ArrayList<>(arguments.length);
 

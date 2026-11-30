@@ -13,11 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * End-to-end tests over a real TCP connection.
- */
 class ServerIntegrationTest {
-
 	@TempDir
 	Path dir;
 
@@ -40,7 +36,6 @@ class ServerIntegrationTest {
 	void largeValueRoundTrips() throws Exception {
 		try (TestRedis redis = new TestRedis(dir.resolve("b.aof")); RespClient client = redis.client()) {
 			String big = "x".repeat(1_000_000);
-
 			assertEquals("OK", client.call("SET", "big", big));
 			assertEquals(big, client.call("GET", "big"));
 		}
@@ -56,7 +51,6 @@ class ServerIntegrationTest {
 			}
 
 			client.sendRaw(batch.toByteArray());
-
 			Object last = null;
 
 			for (int i = 0; i < 10_000; i++) {
@@ -74,7 +68,6 @@ class ServerIntegrationTest {
 			assertEquals("QUEUED", client.call("SET", "a", "1"));
 			assertEquals("QUEUED", client.call("INCR", "a"));
 			assertEquals("QUEUED", client.call("GET", "a"));
-
 			assertEquals(List.of("OK", 2L, "2"), client.call("EXEC"));
 		}
 	}
@@ -103,7 +96,6 @@ class ServerIntegrationTest {
 
 				try (RespClient third = redis.client()) {
 					Object reply = third.readReply();
-
 					assertInstanceOf(RespClient.Error.class, reply);
 					assertTrue(((RespClient.Error) reply).message().contains("max number of clients"));
 				}

@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class CommandDispatcher {
-
 	private final Map<String, CommandHandler> handlers;
 
 	public CommandDispatcher(List<CommandHandler> commandHandlers) {
@@ -24,7 +23,6 @@ public final class CommandDispatcher {
 		}
 
 		String commandName = command.name().toUpperCase();
-
 		CommandHandler handler = handlers.get(commandName);
 
 		if (handler == null) {

@@ -8,7 +8,6 @@ public record RespArray(List<RespValue> values) implements RespValue {
 	@Override
 	public byte[] encode() {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
-
 		out.writeBytes(("*" + values.size() + "\r\n").getBytes(StandardCharsets.UTF_8));
 
 		for (RespValue value : values) {

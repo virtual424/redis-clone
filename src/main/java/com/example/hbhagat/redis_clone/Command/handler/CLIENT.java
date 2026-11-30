@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class CLIENT implements CommandHandler {
-
 	@Override
 	public String command() {
 		return "CLIENT";

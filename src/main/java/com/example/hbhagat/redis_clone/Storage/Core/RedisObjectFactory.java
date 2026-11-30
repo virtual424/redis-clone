@@ -3,14 +3,12 @@ package com.example.hbhagat.redis_clone.Storage.Core;
 import java.nio.charset.StandardCharsets;
 
 public final class RedisObjectFactory {
-
 	private static final int EMBSTR_MAX_LENGTH = 44;
 
 	private RedisObjectFactory() {}
 
 	public static RedisObject create(byte[] value, long durationMs) {
 		long expiresAt = calculateExpiration(durationMs);
-
 		byte encoding = deduceEncoding(value);
 
 		return new RedisObject(value, RedisObject.TYPE_STRING, encoding, expiresAt);
@@ -46,7 +44,6 @@ public final class RedisObjectFactory {
 
 			return RedisObject.ENCODING_INT;
 		} catch (NumberFormatException ignored) {
-			// Not an integer.
 		}
 
 		if (value.length <= EMBSTR_MAX_LENGTH) {
