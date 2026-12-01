@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.hbhagat.redis_clone.support.RespClient;
 import com.example.hbhagat.redis_clone.support.TestRedis;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,11 @@ class NestedArrayAttackTest {
 	void nestedArrayClosesOnlyThatClient() throws Exception {
 		try (TestRedis redis = new TestRedis(dir.resolve("a.aof"))) {
 			try (RespClient attacker = redis.client()) {
-				attacker.sendRaw("*1\r\n".repeat(100_000).getBytes(StandardCharsets.UTF_8));
+				try {
+					attacker.sendRaw("*1\r\n".repeat(100_000).getBytes(StandardCharsets.UTF_8));
+				} catch (IOException expected) {
+				}
+
 				assertTrue(attacker.isClosedByServer());
 			}
 
