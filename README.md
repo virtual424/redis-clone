@@ -170,6 +170,8 @@ Set in `src/main/resources/application.properties`, or as environment variables 
 | `redis.eviction-ratio` | `0.2` | Share of `keys-limit` to evict in one go |
 | `redis.aof-file` | `appendonly.aof` | Path of the append-only file |
 | `redis.active-expire-interval-ms` | `100` | How often active expiry runs |
+| `redis.read-chunk-size` | `16KB` | Bytes read from a client socket per read; also the starting size of each client's query buffer |
+| `redis.max-query-buffer-size` | `64MB` | Most unparsed bytes a client may have waiting; past this the client is disconnected |
 
 ## Tests
 

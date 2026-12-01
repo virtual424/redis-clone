@@ -3,6 +3,7 @@ package com.example.hbhagat.redis_clone.Server;
 import com.example.hbhagat.redis_clone.Command.CommandDispatcher;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Config.RedisProperties;
+import com.example.hbhagat.redis_clone.Protocol.CommandReader;
 import com.example.hbhagat.redis_clone.Storage.Mutation.MutationCoordinator;
 import com.example.hbhagat.redis_clone.Storage.Persistence.AofLoader;
 import java.io.IOException;
@@ -161,7 +162,10 @@ public final class AsyncRedisServer implements CommandLineRunner {
 		}
 
 		client.configureBlocking(false);
-		ClientConnection connection = new ClientConnection(client);
+		CommandReader reader = new CommandReader(
+				Math.toIntExact(redisProperties.getReadChunkSize().toBytes()),
+				Math.toIntExact(redisProperties.getMaxQueryBufferSize().toBytes()));
+		ClientConnection connection = new ClientConnection(client, reader);
 		clients.put(client, connection);
 		client.register(selector, SelectionKey.OP_READ);
 		log.debug("Client connected {} clients={}", client.getRemoteAddress(), clients.size());

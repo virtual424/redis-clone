@@ -9,11 +9,32 @@ import java.util.Arrays;
 import java.util.List;
 
 public class CommandReader {
-	private static final int READ_CHUNK_SIZE = 16 * 1024;
-	private static final int MAX_QUERY_BUFFER_SIZE = 64 * 1024 * 1024;
-	private final ByteBuffer readBuffer = ByteBuffer.allocate(READ_CHUNK_SIZE);
-	private byte[] pending = new byte[READ_CHUNK_SIZE];
+	public static final int DEFAULT_READ_CHUNK_SIZE = 16 * 1024;
+	public static final int DEFAULT_MAX_QUERY_BUFFER_SIZE = 64 * 1024 * 1024;
+	private final int readChunkSize;
+	private final int maxQueryBufferSize;
+	private final ByteBuffer readBuffer;
+	private byte[] pending;
 	private int pendingLength = 0;
+
+	public CommandReader() {
+		this(DEFAULT_READ_CHUNK_SIZE, DEFAULT_MAX_QUERY_BUFFER_SIZE);
+	}
+
+	public CommandReader(int readChunkSize, int maxQueryBufferSize) {
+		if (readChunkSize <= 0) {
+			throw new IllegalArgumentException("readChunkSize must be positive");
+		}
+
+		if (maxQueryBufferSize < readChunkSize) {
+			throw new IllegalArgumentException("maxQueryBufferSize must be at least readChunkSize");
+		}
+
+		this.readChunkSize = readChunkSize;
+		this.maxQueryBufferSize = maxQueryBufferSize;
+		this.readBuffer = ByteBuffer.allocate(readChunkSize);
+		this.pending = new byte[readChunkSize];
+	}
 
 	public List<RedisCommand> read(SocketChannel channel) throws IOException {
 		readBuffer.clear();
@@ -50,12 +71,12 @@ public class CommandReader {
 	private void append(byte[] data, int length) throws IOException {
 		int required = pendingLength + length;
 
-		if (required > MAX_QUERY_BUFFER_SIZE) {
+		if (required > maxQueryBufferSize) {
 			throw new IOException("Query buffer limit exceeded");
 		}
 
 		if (required > pending.length) {
-			int newSize = Math.min(MAX_QUERY_BUFFER_SIZE, Math.max(required, pending.length * 2));
+			int newSize = (int) Math.min(maxQueryBufferSize, Math.max(required, pending.length * 2L));
 			pending = Arrays.copyOf(pending, newSize);
 		}
 
@@ -72,8 +93,8 @@ public class CommandReader {
 		System.arraycopy(pending, consumed, pending, 0, remaining);
 		pendingLength = remaining;
 
-		if (pendingLength == 0 && pending.length > READ_CHUNK_SIZE * 4) {
-			pending = new byte[READ_CHUNK_SIZE];
+		if (pendingLength == 0 && pending.length > readChunkSize * 4L) {
+			pending = new byte[readChunkSize];
 		}
 	}
 

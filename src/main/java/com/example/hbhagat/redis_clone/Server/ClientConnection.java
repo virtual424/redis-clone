@@ -16,14 +16,18 @@ public final class ClientConnection {
 	private final List<RedisCommand> transactionQueue = new ArrayList<>();
 	private boolean transactionActive;
 
-	public ClientConnection(SocketChannel channel) {
+	public ClientConnection(SocketChannel channel, CommandReader reader) {
 		if (channel == null) {
 			throw new IllegalArgumentException("channel cannot be null");
 		}
 
+		if (reader == null) {
+			throw new IllegalArgumentException("reader cannot be null");
+		}
+
 		this.channel = channel;
 		this.communication = new FileDescriptorCommunication(channel);
-		this.reader = new CommandReader();
+		this.reader = reader;
 	}
 
 	public SocketChannel channel() {
