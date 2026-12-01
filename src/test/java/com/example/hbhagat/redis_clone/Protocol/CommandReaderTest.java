@@ -18,7 +18,12 @@ class CommandReaderTest {
 		StringBuilder sb = new StringBuilder("*" + parts.length + "\r\n");
 
 		for (String part : parts) {
-			sb.append('$').append(part.getBytes(StandardCharsets.UTF_8).length).append("\r\n").append(part).append("\r\n");
+			sb
+				.append('$')
+				.append(part.getBytes(StandardCharsets.UTF_8).length)
+				.append("\r\n")
+				.append(part)
+				.append("\r\n");
 		}
 
 		return sb.toString().getBytes(StandardCharsets.UTF_8);
