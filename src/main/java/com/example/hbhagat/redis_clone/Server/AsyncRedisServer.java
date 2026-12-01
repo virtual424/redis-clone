@@ -63,7 +63,7 @@ public final class AsyncRedisServer implements CommandLineRunner {
 			server.configureBlocking(false);
 			server.register(openedSelector, SelectionKey.OP_ACCEPT);
 			log.info("Server listening on port {}", boundPort);
-			eventLoop(server, openedSelector);
+			eventLoop(openedSelector);
 		} finally {
 			closeAllClients();
 			this.serverChannel = null;
@@ -73,7 +73,7 @@ public final class AsyncRedisServer implements CommandLineRunner {
 		}
 	}
 
-	private void eventLoop(ServerSocketChannel server, Selector selector) {
+	private void eventLoop(Selector selector) {
 		while (true) {
 			try {
 				selector.select();

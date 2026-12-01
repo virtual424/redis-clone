@@ -22,10 +22,6 @@ public final class RedisCommand {
 		this.arguments = List.copyOf(arguments);
 	}
 
-	public static RedisCommand of(String name, List<RespBulkString> arguments) {
-		return new RedisCommand(name, arguments);
-	}
-
 	public static RedisCommand of(String name, String... arguments) {
 		List<RespBulkString> bulkStrings = new ArrayList<>(arguments.length);
 

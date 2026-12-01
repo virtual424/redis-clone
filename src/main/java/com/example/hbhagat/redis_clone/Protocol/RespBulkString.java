@@ -1,7 +1,6 @@
 package com.example.hbhagat.redis_clone.Protocol;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 
 public record RespBulkString(byte[] value) implements RespValue {
 	@Override
@@ -30,9 +29,5 @@ public record RespBulkString(byte[] value) implements RespValue {
 		if (value == null) return "null";
 
 		return utf8();
-	}
-
-	public byte[] copy() {
-		return Arrays.copyOf(value, value.length);
 	}
 }

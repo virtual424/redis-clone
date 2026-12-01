@@ -3,7 +3,6 @@ package com.example.hbhagat.redis_clone.Storage.Core;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import com.example.hbhagat.redis_clone.Storage.Expiration.VolatileKeyIndex;
 import org.springframework.stereotype.Component;
@@ -61,26 +60,6 @@ public final class RedisStore {
 		return store.get(key);
 	}
 
-	public RedisObject get(String key) {
-		RedisObject object = store.get(key);
-
-		if (object == null) {
-			return null;
-		}
-
-		if (object.isExpired()) {
-			if (store.remove(key, object)) {
-				volatileKeys.remove(key);
-			}
-
-			return null;
-		}
-
-		object.touch();
-
-		return object;
-	}
-
 	public boolean delete(String key) {
 		boolean removed = store.remove(key) != null;
 
@@ -105,16 +84,8 @@ public final class RedisStore {
 		return removed;
 	}
 
-	public boolean contains(String key) {
-		return store.containsKey(key);
-	}
-
 	public int size() {
 		return store.size();
-	}
-
-	public Set<String> keys() {
-		return Set.copyOf(store.keySet());
 	}
 
 	public List<String> keysSnapshot() {

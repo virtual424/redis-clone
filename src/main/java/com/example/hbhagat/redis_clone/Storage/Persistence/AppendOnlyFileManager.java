@@ -25,7 +25,6 @@ import jakarta.annotation.PreDestroy;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
-import com.example.hbhagat.redis_clone.Storage.Mutation.MutationResult;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -50,9 +49,9 @@ public final class AppendOnlyFileManager {
 		this.store = store;
 	}
 
-	public MutationResult executeMutation(Supplier<Mutation> mutationSupplier) {
+	public void executeMutation(Supplier<Mutation> mutationSupplier) {
 		if (mutationSupplier == null) {
-			return MutationResult.empty();
+			return;
 		}
 
 		mutationLock.lock();
@@ -61,12 +60,10 @@ public final class AppendOnlyFileManager {
 			Mutation mutation = mutationSupplier.get();
 
 			if (mutation == null || mutation.isEmpty()) {
-				return MutationResult.empty();
+				return;
 			}
 
 			appendMutationInternal(mutation);
-
-			return new MutationResult(mutation);
 		} finally {
 			mutationLock.unlock();
 		}
@@ -144,10 +141,6 @@ public final class AppendOnlyFileManager {
 
 	public void endLoading() {
 		loading = false;
-	}
-
-	public boolean isLoading() {
-		return loading;
 	}
 
 	public void rewrite() {

@@ -5,16 +5,18 @@ import java.util.Arrays;
 import com.example.hbhagat.redis_clone.Storage.Eviction.LRUClock;
 import lombok.Getter;
 
-@Getter
 public final class RedisObject {
 	public static final byte TYPE_STRING = 0;
 	public static final byte ENCODING_RAW = 0;
 	public static final byte ENCODING_INT = 1;
 	public static final byte ENCODING_EMBSTR = 8;
+	@Getter
 	private final byte[] value;
 	private final byte type;
 	private final byte encoding;
+	@Getter
 	private long expiresAt;
+	@Getter
 	private long lastAccessedAt;
 
 	public RedisObject(byte[] value, byte type, byte encoding, long expiresAt) {
@@ -47,10 +49,6 @@ public final class RedisObject {
 		}
 
 		this.expiresAt = expiresAt;
-	}
-
-	public void removeExpiration() {
-		this.expiresAt = -1;
 	}
 
 	public void touch() {

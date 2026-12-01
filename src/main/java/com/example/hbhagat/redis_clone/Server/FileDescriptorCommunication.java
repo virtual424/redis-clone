@@ -5,11 +5,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
 public record FileDescriptorCommunication(SocketChannel channel) {
-	public int read(byte[] data) throws IOException {
-		ByteBuffer buffer = ByteBuffer.wrap(data);
-		return channel.read(buffer);
-	}
-
 	public void write(byte[] data) throws IOException {
 		ByteBuffer buffer = ByteBuffer.wrap(data);
 

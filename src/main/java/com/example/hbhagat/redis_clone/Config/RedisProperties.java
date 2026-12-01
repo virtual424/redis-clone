@@ -18,7 +18,6 @@ public class RedisProperties {
 	private int keysLimit = 100;
 	private double evictionRatio = 0.40;
 	private String evictionStrategy = "allkeys-random";
-	private long activeExpireIntervalMs = 100;
 	private String aofFile = "appendonly.aof";
 	private DataSize readChunkSize = DataSize.ofKilobytes(16);
 	private DataSize maxQueryBufferSize = DataSize.ofMegabytes(64);

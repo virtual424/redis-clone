@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ClientConnection {
-	private final SocketChannel channel;
 	private final FileDescriptorCommunication communication;
 	private final CommandReader reader;
 	private final List<RedisCommand> transactionQueue = new ArrayList<>();
@@ -25,13 +24,8 @@ public final class ClientConnection {
 			throw new IllegalArgumentException("reader cannot be null");
 		}
 
-		this.channel = channel;
 		this.communication = new FileDescriptorCommunication(channel);
 		this.reader = reader;
-	}
-
-	public SocketChannel channel() {
-		return channel;
 	}
 
 	public FileDescriptorCommunication comm() {

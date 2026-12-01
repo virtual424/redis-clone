@@ -13,12 +13,12 @@ public final class MutationCoordinator {
 		this.aofManager = aofManager;
 	}
 
-	public MutationResult execute(Supplier<Mutation> mutationSupplier) {
+	public void execute(Supplier<Mutation> mutationSupplier) {
 		if (mutationSupplier == null) {
-			return MutationResult.empty();
+			return;
 		}
 
-		return aofManager.executeMutation(mutationSupplier);
+		aofManager.executeMutation(mutationSupplier);
 	}
 
 	public <T> T runExclusively(Supplier<T> work) {

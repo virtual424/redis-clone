@@ -44,16 +44,6 @@ public final class RespDecoder {
 		return new DecodeResult(commands, consumed);
 	}
 
-	public static List<RespArray> decode(byte[] data) throws IOException {
-		DecodeResult result = decodeAvailable(data, data.length);
-
-		if (result.consumed() != data.length) {
-			throw new IOException("Incomplete RESP frame");
-		}
-
-		return result.commands();
-	}
-
 	private static RespArray readCommand(Cursor cursor) throws IOException {
 		if (cursor.read() != '*') {
 			throw new IOException("Expected RESP Array");

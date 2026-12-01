@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class CommandReaderLimitsTest {
 	@Test
-	void customLimitRejectsUnparsedBytesBeyondIt() throws IOException {
+	void customLimitRejectsUnparsedBytesBeyondIt() {
 		CommandReader reader = new CommandReader(8, 32);
 		byte[] partial = "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$100\r\n".getBytes(StandardCharsets.UTF_8);
 
