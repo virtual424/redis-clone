@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.example.hbhagat.redis_clone.support.RespClient;
 import com.example.hbhagat.redis_clone.support.TestRedis;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,22 @@ class ServerIntegrationTest {
 			assertTrue(redis.store.size() <= 10, "size " + redis.store.size());
 			assertEquals("v", client.call("GET", "k99"), "the newest key is never the one evicted");
 		}
+	}
+
+	@Test
+	void incrOnNewKeysRespectsTheKeyLimit() throws Exception {
+		Path aof = dir.resolve("g.aof");
+
+		try (TestRedis redis = new TestRedis(aof, p -> p.setKeysLimit(5)); RespClient client = redis.client()) {
+			for (int i = 0; i < 20; i++) {
+				assertEquals(1L, client.call("INCR", "counter" + i));
+			}
+
+			assertTrue(redis.store.size() <= 5, "size " + redis.store.size());
+			assertEquals(2L, client.call("INCR", "counter19"));
+		}
+
+		assertTrue(Files.readString(aof).contains("DEL"), "evictions are logged");
 	}
 
 	@Test

@@ -4,7 +4,6 @@ import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Command.RedisException;
-import com.example.hbhagat.redis_clone.Config.RedisProperties;
 import com.example.hbhagat.redis_clone.Protocol.RespBulkString;
 import com.example.hbhagat.redis_clone.Protocol.RespConstants;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
@@ -27,7 +26,6 @@ public final class SET implements CommandHandler {
 	private static final String SYNTAX_ERROR = "ERR syntax error";
 	private static final String INVALID_EXPIRATION = "ERR invalid expire time in 'set' command";
 	private final RedisStore store;
-	private final RedisProperties properties;
 	private final EvictionManager evictionManager;
 	private final MutationCoordinator mutationCoordinator;
 
@@ -57,27 +55,8 @@ public final class SET implements CommandHandler {
 				existing = null;
 			}
 
-			boolean newKey = existing == null;
-			int keysLimit = properties.getKeysLimit();
-
-			if (newKey && keysLimit > 0 && store.size() >= keysLimit) {
-				List<String> selectedKeys = evictionManager.selectKeys(store);
-
-				for (String evictedKey : selectedKeys) {
-					if (evictedKey == null) {
-						continue;
-					}
-
-					RedisObject evictedObject = store.peek(evictedKey);
-
-					if (evictedObject == null) {
-						continue;
-					}
-
-					if (store.deleteIfSame(evictedKey, evictedObject)) {
-						mutations.add(RedisCommand.of("DEL", evictedKey));
-					}
-				}
+			if (existing == null) {
+				mutations.addAll(evictionManager.evictIfFull(store));
 			}
 
 			RedisObject object = store.newObject(value, expirationMs);

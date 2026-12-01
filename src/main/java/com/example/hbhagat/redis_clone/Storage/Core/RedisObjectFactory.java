@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class RedisObjectFactory {
 	private static final int EMBSTR_MAX_LENGTH = 44;
+	private static final int LONG_MAX_LENGTH = 20;
 
 	private RedisObjectFactory() {}
 
@@ -37,13 +38,13 @@ public final class RedisObjectFactory {
 			return RedisObject.ENCODING_RAW;
 		}
 
-		String string = new String(value, StandardCharsets.UTF_8);
+		if (value.length <= LONG_MAX_LENGTH) {
+			try {
+				Long.parseLong(new String(value, StandardCharsets.UTF_8));
 
-		try {
-			Long.parseLong(string);
-
-			return RedisObject.ENCODING_INT;
-		} catch (NumberFormatException ignored) {
+				return RedisObject.ENCODING_INT;
+			} catch (NumberFormatException ignored) {
+			}
 		}
 
 		if (value.length <= EMBSTR_MAX_LENGTH) {

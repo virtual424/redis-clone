@@ -1,6 +1,7 @@
 package com.example.hbhagat.redis_clone.Storage.Persistence;
 
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Command.RedisException;
 import com.example.hbhagat.redis_clone.Config.RedisProperties;
 import com.example.hbhagat.redis_clone.Protocol.RespArray;
 import com.example.hbhagat.redis_clone.Protocol.RespBulkString;
@@ -25,10 +26,14 @@ import jakarta.annotation.PreDestroy;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public final class AppendOnlyFileManager {
+	private static final Logger log = LoggerFactory.getLogger(AppendOnlyFileManager.class);
+	private static final String MISCONF = "MISCONF Errors writing to the AOF file, writes are disabled until the disk problem is fixed";
 	private final RedisProperties properties;
 	private final RedisStore store;
 	private final ReentrantLock mutationLock = new ReentrantLock(true);
@@ -36,6 +41,7 @@ public final class AppendOnlyFileManager {
 	private final Object rewriteBufferLock = new Object();
 	private final List<RedisCommand> rewriteBuffer = new ArrayList<>();
 	private volatile boolean loading = false;
+	private volatile boolean writesDisabled = false;
 
 	private final ExecutorService rewriteExecutor = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "aof-rewrite");
@@ -57,6 +63,15 @@ public final class AppendOnlyFileManager {
 		mutationLock.lock();
 
 		try {
+			if (writesDisabled) {
+				if (!aofWritable()) {
+					throw new RedisException(MISCONF);
+				}
+
+				writesDisabled = false;
+				log.info("AOF is writable again, accepting writes");
+			}
+
 			Mutation mutation = mutationSupplier.get();
 
 			if (mutation == null || mutation.isEmpty()) {
@@ -123,8 +138,33 @@ public final class AppendOnlyFileManager {
 				output.flush();
 			}
 		} catch (IOException e) {
-			throw new IllegalStateException("Unable to write AOF file: " + aofPath, e);
+			writesDisabled = true;
+			log.error("Unable to write AOF file {}, refusing writes until it is writable", aofPath, e);
+
+			throw new RedisException(MISCONF);
 		}
+	}
+
+	private boolean aofWritable() {
+		Path aofPath = Path.of(properties.getAofFile());
+
+		try {
+			Path parent = aofPath.toAbsolutePath().getParent();
+
+			if (parent != null) {
+				Files.createDirectories(parent);
+			}
+
+			Files.newOutputStream(aofPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND).close();
+
+			return true;
+		} catch (IOException e) {
+			return false;
+		}
+	}
+
+	public boolean writesDisabled() {
+		return writesDisabled;
 	}
 
 	private byte[] commandToResp(RedisCommand command) {

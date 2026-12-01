@@ -21,6 +21,10 @@ public final class MutationCoordinator {
 		aofManager.executeMutation(mutationSupplier);
 	}
 
+	public boolean writesDisabled() {
+		return aofManager.writesDisabled();
+	}
+
 	public <T> T runExclusively(Supplier<T> work) {
 		return aofManager.runExclusively(work);
 	}

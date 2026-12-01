@@ -37,6 +37,10 @@ public final class GET implements CommandHandler {
 		}
 
 		if (object.isExpired()) {
+			if (mutationCoordinator.writesDisabled()) {
+				return RespConstants.NIL;
+			}
+
 			RedisObject expected = object;
 
 			mutationCoordinator.execute(() -> {

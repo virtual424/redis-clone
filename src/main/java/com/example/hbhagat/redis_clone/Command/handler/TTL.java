@@ -37,6 +37,10 @@ public final class TTL implements CommandHandler {
 		}
 
 		if (object.isExpired()) {
+			if (mutationCoordinator.writesDisabled()) {
+				return RespConstants.MINUS_TWO;
+			}
+
 			RedisObject expected = object;
 
 			mutationCoordinator.execute(() -> {

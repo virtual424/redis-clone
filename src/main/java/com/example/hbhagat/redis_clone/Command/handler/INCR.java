@@ -10,7 +10,9 @@ import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
 import com.example.hbhagat.redis_clone.Storage.Mutation.MutationCoordinator;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
+import com.example.hbhagat.redis_clone.Storage.Eviction.EvictionManager;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public final class INCR implements CommandHandler {
 	private final RedisStore store;
+	private final EvictionManager evictionManager;
 	private final MutationCoordinator mutationCoordinator;
 
 	@Override
@@ -36,31 +39,17 @@ public final class INCR implements CommandHandler {
 		long[] result = { 0 };
 
 		mutationCoordinator.execute(() -> {
+			List<RedisCommand> mutations = new ArrayList<>();
 			RedisObject object = store.peek(key);
 
-			if (object == null) {
-				object =
-					store.newObject(
-						"0".getBytes(StandardCharsets.UTF_8),
-						-1,
-						RedisObject.TYPE_STRING,
-						RedisObject.ENCODING_INT
-					);
-
-				store.put(key, object);
+			if (object != null && object.isExpired()) {
+				store.deleteIfSame(key, object);
+				object = null;
 			}
 
-			if (object.isExpired()) {
-				store.deleteIfSame(key, object);
-
-				object =
-					store.newObject(
-						"0".getBytes(StandardCharsets.UTF_8),
-						-1,
-						RedisObject.TYPE_STRING,
-						RedisObject.ENCODING_INT
-					);
-
+			if (object == null) {
+				mutations.addAll(evictionManager.evictIfFull(store));
+				object = store.newObject("0".getBytes(StandardCharsets.UTF_8), -1, RedisObject.TYPE_STRING, RedisObject.ENCODING_INT);
 				store.put(key, object);
 			}
 
@@ -85,7 +74,9 @@ public final class INCR implements CommandHandler {
 			store.put(key, newObject);
 			result[0] = incremented;
 
-			return new Mutation(List.of(command));
+			mutations.add(command);
+
+			return new Mutation(mutations);
 		});
 
 		return new RespInteger(result[0]).encode();

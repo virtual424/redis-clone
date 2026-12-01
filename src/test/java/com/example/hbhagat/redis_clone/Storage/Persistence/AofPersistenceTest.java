@@ -23,6 +23,22 @@ class AofPersistenceTest {
 	}
 
 	@Test
+	void writesAreRefusedWhileTheAofCannotBeWritten() throws Exception {
+		Path blocker = dir.resolve("blocker");
+		Files.writeString(blocker, "a file where the AOF folder should be");
+
+		try (TestRedis redis = new TestRedis(blocker.resolve("appendonly.aof")); RespClient client = redis.client()) {
+			assertTrue(((RespClient.Error) client.call("SET", "a", "1")).message().startsWith("MISCONF"));
+			assertTrue(((RespClient.Error) client.call("SET", "b", "2")).message().startsWith("MISCONF"));
+			assertNull(client.call("GET", "b"), "a refused write changes nothing");
+			assertEquals("1", client.call("GET", "a"), "reads keep working");
+			Files.delete(blocker);
+			assertEquals("OK", client.call("SET", "c", "3"));
+			assertTrue(Files.readString(blocker.resolve("appendonly.aof")).contains("SET"));
+		}
+	}
+
+	@Test
 	void dataSurvivesRestart() throws Exception {
 		try (TestRedis redis = new TestRedis(aof()); RespClient client = redis.client()) {
 			client.call("SET", "name", "hardik");

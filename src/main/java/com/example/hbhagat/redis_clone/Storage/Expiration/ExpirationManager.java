@@ -23,6 +23,10 @@ public final class ExpirationManager {
 	}
 
 	public int deleteExpiredKeys() {
+		if (mutationCoordinator.writesDisabled()) {
+			return 0;
+		}
+
 		long start = System.nanoTime();
 		int totalDeleted = 0;
 
