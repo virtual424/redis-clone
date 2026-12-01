@@ -3,8 +3,8 @@ package com.example.hbhagat.redis_clone.Command.handler;
 import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Protocol.RespConstants;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
-import com.example.hbhagat.redis_clone.Protocol.RespInteger;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
 import com.example.hbhagat.redis_clone.Storage.Mutation.MutationCoordinator;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
@@ -33,7 +33,7 @@ public final class EXPIRE implements CommandHandler {
 		long seconds = Arguments.parseLong(command.argument(1));
 
 		if (seconds < 0) {
-			return new RespInteger(0).encode();
+			return RespConstants.ZERO;
 		}
 
 		final long[] result = { 0 };
@@ -65,6 +65,6 @@ public final class EXPIRE implements CommandHandler {
 			return new Mutation(java.util.List.of(RedisCommand.of("PEXPIREAT", key, String.valueOf(expiresAt))));
 		});
 
-		return new RespInteger(result[0]).encode();
+		return result[0] == 1 ? RespConstants.ONE : RespConstants.ZERO;
 	}
 }

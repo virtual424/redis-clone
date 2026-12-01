@@ -3,8 +3,8 @@ package com.example.hbhagat.redis_clone.Command.handler;
 import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Protocol.RespConstants;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
-import com.example.hbhagat.redis_clone.Protocol.RespInteger;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
@@ -60,6 +60,6 @@ public final class PEXPIREAT implements CommandHandler {
 			return new Mutation(List.of(command));
 		});
 
-		return new RespInteger(result[0]).encode();
+		return result[0] == 1 ? RespConstants.ONE : RespConstants.ZERO;
 	}
 }

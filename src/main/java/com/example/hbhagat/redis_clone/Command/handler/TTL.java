@@ -2,6 +2,7 @@ package com.example.hbhagat.redis_clone.Command.handler;
 
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Protocol.RespConstants;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
 import com.example.hbhagat.redis_clone.Protocol.RespInteger;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
@@ -32,7 +33,7 @@ public final class TTL implements CommandHandler {
 		RedisObject object = store.peek(key);
 
 		if (object == null) {
-			return new RespInteger(-2).encode();
+			return RespConstants.MINUS_TWO;
 		}
 
 		if (object.isExpired()) {
@@ -52,17 +53,17 @@ public final class TTL implements CommandHandler {
 				return Mutation.empty();
 			});
 
-			return new RespInteger(-2).encode();
+			return RespConstants.MINUS_TWO;
 		}
 
 		if (!object.hasExpiration()) {
-			return new RespInteger(-1).encode();
+			return RespConstants.MINUS_ONE;
 		}
 
 		long remainingMs = object.getExpiresAt() - System.currentTimeMillis();
 
 		if (remainingMs <= 0) {
-			return new RespInteger(-2).encode();
+			return RespConstants.MINUS_TWO;
 		}
 
 		long remainingSeconds = remainingMs / 1000L;

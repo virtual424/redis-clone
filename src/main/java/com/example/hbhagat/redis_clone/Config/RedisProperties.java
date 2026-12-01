@@ -18,12 +18,17 @@ public class RedisProperties {
 	private int keysLimit = 100;
 	private double evictionRatio = 0.40;
 	private String evictionStrategy = "allkeys-random";
+	private long activeExpireIntervalMs = 100;
 	private String aofFile = "appendonly.aof";
 	private DataSize readChunkSize = DataSize.ofKilobytes(16);
 	private DataSize maxQueryBufferSize = DataSize.ofMegabytes(64);
 
 	@PostConstruct
 	void validate() {
+		if (activeExpireIntervalMs <= 0) {
+			throw new IllegalStateException("redis.active-expire-interval-ms must be positive");
+		}
+
 		long chunk = readChunkSize.toBytes();
 		long max = maxQueryBufferSize.toBytes();
 

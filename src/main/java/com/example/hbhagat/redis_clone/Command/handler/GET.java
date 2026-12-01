@@ -3,6 +3,7 @@ package com.example.hbhagat.redis_clone.Command.handler;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Protocol.RespBulkString;
+import com.example.hbhagat.redis_clone.Protocol.RespConstants;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
 import com.example.hbhagat.redis_clone.Storage.Mutation.MutationCoordinator;
@@ -32,7 +33,7 @@ public final class GET implements CommandHandler {
 		RedisObject object = store.peek(key);
 
 		if (object == null) {
-			return new RespBulkString(null).encode();
+			return RespConstants.NIL;
 		}
 
 		if (object.isExpired()) {
@@ -52,7 +53,7 @@ public final class GET implements CommandHandler {
 				return new Mutation(java.util.List.of(RedisCommand.of("DEL", key)));
 			});
 
-			return new RespBulkString(null).encode();
+			return RespConstants.NIL;
 		}
 
 		if (!object.isString()) {

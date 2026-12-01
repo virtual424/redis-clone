@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 public class ExpirationSchedular {
 	private final ExpirationManager expirationManager;
 
-	@Scheduled(fixedDelayString = "${redis.active-expire-interval-ms:100}")
+	@Scheduled(fixedDelayString = "#{@redisProperties.activeExpireIntervalMs}")
 	public void run() {
 		expirationManager.deleteExpiredKeys();
 	}
