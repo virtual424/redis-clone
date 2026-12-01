@@ -74,40 +74,19 @@ public final class AsyncRedisServer implements CommandLineRunner {
 	}
 
 	private void eventLoop(ServerSocketChannel server, Selector selector) {
-		while (!lifecycle.isShuttingDown()) {
-			int ready;
-
+		while (true) {
 			try {
-				ready = selector.select();
+				selector.select();
 			} catch (IOException e) {
-				if (lifecycle.isShuttingDown()) {
-					break;
+				if (!lifecycle.isShuttingDown()) {
+					log.error("Selector failure", e);
 				}
 
-				log.error("Selector failure", e);
 				break;
 			}
 
-			if (lifecycle.isShuttingDown()) {
+			if (!lifecycle.runBatch(() -> processSelectedKeys(selector))) {
 				break;
-			}
-
-			if (ready == 0) {
-				continue;
-			}
-
-			if (!lifecycle.tryEnterBusy()) {
-				if (lifecycle.isShuttingDown()) {
-					break;
-				}
-
-				continue;
-			}
-
-			try {
-				processSelectedKeys(selector);
-			} finally {
-				lifecycle.finishBusy();
 			}
 		}
 	}
@@ -125,9 +104,7 @@ public final class AsyncRedisServer implements CommandLineRunner {
 
 			try {
 				if (key.isAcceptable()) {
-					if (!lifecycle.isShuttingDown()) {
-						acceptClient((ServerSocketChannel) key.channel(), selector);
-					}
+					acceptClient((ServerSocketChannel) key.channel(), selector);
 				} else if (key.isReadable()) {
 					readClient(key);
 				}
@@ -144,11 +121,6 @@ public final class AsyncRedisServer implements CommandLineRunner {
 		SocketChannel client = server.accept();
 
 		if (client == null) {
-			return;
-		}
-
-		if (lifecycle.isShuttingDown()) {
-			client.close();
 			return;
 		}
 

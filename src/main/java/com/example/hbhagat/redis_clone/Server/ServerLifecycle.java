@@ -1,6 +1,5 @@
 package com.example.hbhagat.redis_clone.Server;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -9,84 +8,61 @@ public final class ServerLifecycle {
 	private volatile ServerState state = ServerState.WAITING;
 	private boolean shutdownRequested = false;
 
-	public ServerState state() {
-		return state;
-	}
-
-	public boolean isWaiting() {
-		return state == ServerState.WAITING;
-	}
-
-	public boolean isBusy() {
-		return state == ServerState.BUSY;
-	}
-
 	public boolean isShuttingDown() {
 		return state == ServerState.SHUTTING_DOWN;
 	}
 
-	public boolean tryEnterBusy() {
-		synchronized (monitor) {
-			if (state != ServerState.WAITING) {
-				return false;
-			}
-
-			if (shutdownRequested) {
-				state = ServerState.SHUTTING_DOWN;
-				monitor.notifyAll();
-				return false;
-			}
-
-			state = ServerState.BUSY;
-			return true;
+	public boolean runBatch(Runnable batch) {
+		if (!tryEnterBusy()) {
+			return false;
 		}
-	}
 
-	public void finishBusy() {
-		synchronized (monitor) {
-			if (state != ServerState.BUSY) {
-				return;
-			}
-
-			if (shutdownRequested) {
-				state = ServerState.SHUTTING_DOWN;
-			} else {
-				state = ServerState.WAITING;
-			}
-
-			monitor.notifyAll();
+		try {
+			batch.run();
+		} finally {
+			finishBusy();
 		}
+
+		return true;
 	}
 
 	public void requestShutdownAndWait() {
 		synchronized (monitor) {
 			shutdownRequested = true;
-
-			if (state == ServerState.WAITING) {
-				state = ServerState.SHUTTING_DOWN;
-				monitor.notifyAll();
-				return;
-			}
+			boolean interrupted = false;
 
 			while (state == ServerState.BUSY) {
 				try {
 					monitor.wait();
 				} catch (InterruptedException e) {
-					Thread.currentThread().interrupt();
+					interrupted = true;
 				}
 			}
 
-			if (state != ServerState.SHUTTING_DOWN) {
-				state = ServerState.SHUTTING_DOWN;
-			}
+			state = ServerState.SHUTTING_DOWN;
 
-			monitor.notifyAll();
+			if (interrupted) {
+				Thread.currentThread().interrupt();
+			}
 		}
 	}
 
-	public boolean shouldStop() {
+	private boolean tryEnterBusy() {
 		synchronized (monitor) {
-			return state == ServerState.SHUTTING_DOWN || shutdownRequested;
+			if (state != ServerState.WAITING) {
+				return false;
+			}
+
+			state = ServerState.BUSY;
+
+			return true;
+		}
+	}
+
+	private void finishBusy() {
+		synchronized (monitor) {
+			state = shutdownRequested ? ServerState.SHUTTING_DOWN : ServerState.WAITING;
+			monitor.notifyAll();
 		}
 	}
 }
