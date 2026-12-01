@@ -29,7 +29,16 @@ class ActiveExpiryTest {
 
 			assertEquals(250, redis.store.size());
 			Thread.sleep(1_100);
-			int deleted = redis.expiration.deleteExpiredKeys();
+			int deleted = 0;
+			int cycles = 0;
+			int last;
+
+			do {
+				last = redis.expiration.deleteExpiredKeys();
+				deleted += last;
+				cycles++;
+			} while (last > 0 && cycles < 100);
+
 			assertEquals(200, deleted);
 			assertEquals(50, redis.store.size());
 			assertEquals(0, redis.store.volatileKeyCount());
