@@ -133,8 +133,8 @@ public final class AsyncRedisServer implements CommandLineRunner {
 				}
 			} catch (IOException e) {
 				closeClientQuietly(key);
-			} catch (Exception e) {
-				log.warn("Closing client after error: {}", e.getMessage());
+			} catch (Exception | StackOverflowError e) {
+				log.warn("Closing client after error: {}", e.toString());
 				closeClientQuietly(key);
 			}
 		}
@@ -307,6 +307,8 @@ public final class AsyncRedisServer implements CommandLineRunner {
 				if (!lifecycle.isShuttingDown()) {
 					log.error("Redis server failed to start", e);
 				}
+			} catch (Throwable e) {
+				log.error("Redis event loop stopped unexpectedly", e);
 			}
 		});
 	}

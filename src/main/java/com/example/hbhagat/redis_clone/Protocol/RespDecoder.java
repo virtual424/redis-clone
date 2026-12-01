@@ -33,13 +33,7 @@ public final class RespDecoder {
 			int frameStart = cursor.position();
 
 			try {
-				RespValue value = decodeValue(cursor);
-
-				if (!(value instanceof RespArray array)) {
-					throw new IOException("Expected RESP Array");
-				}
-
-				commands.add(array);
+				commands.add(readCommand(cursor));
 				consumed = cursor.position();
 			} catch (IncompleteFrameException e) {
 				consumed = frameStart;
@@ -60,39 +54,32 @@ public final class RespDecoder {
 		return result.commands();
 	}
 
-	private static RespValue decodeValue(Cursor cursor) throws IOException {
-		if (!cursor.hasRemaining()) {
-			throw new IncompleteFrameException("Unexpected End Of Stream");
+	private static RespArray readCommand(Cursor cursor) throws IOException {
+		if (cursor.read() != '*') {
+			throw new IOException("Expected RESP Array");
 		}
 
-		byte type = cursor.read();
+		int count = readLength(cursor);
 
-		return switch (type) {
-			case '+' -> readSimpleString(cursor);
-			case '-' -> readError(cursor);
-			case ':' -> readInteger(cursor);
-			case '$' -> readBulkString(cursor);
-			case '*' -> readArray(cursor);
-			default -> throw new IOException("Unknown RESP Type : " + (char) type);
-		};
-	}
+		if (count < -1) {
+			throw new IOException("Invalid Array length: " + count);
+		}
 
-	private static RespSimpleString readSimpleString(Cursor cursor) throws IOException {
-		byte[] bytes = readLine(cursor);
+		List<RespValue> values = new ArrayList<>(Math.max(0, Math.min(count, 1024)));
 
-		return new RespSimpleString(new String(bytes, StandardCharsets.UTF_8));
-	}
+		for (int i = 0; i < count; i++) {
+			if (!cursor.hasRemaining()) {
+				throw new IncompleteFrameException("Unexpected End Of Stream");
+			}
 
-	private static RespError readError(Cursor cursor) throws IOException {
-		byte[] bytes = readLine(cursor);
+			if (cursor.read() != '$') {
+				throw new IOException("Protocol error: expected '$'");
+			}
 
-		return new RespError(new String(bytes, StandardCharsets.UTF_8));
-	}
+			values.add(readBulkString(cursor));
+		}
 
-	private static RespInteger readInteger(Cursor cursor) throws IOException {
-		byte[] bytes = readLine(cursor);
-
-		return new RespInteger(Long.parseLong(new String(bytes, StandardCharsets.UTF_8)));
+		return new RespArray(values);
 	}
 
 	private static RespBulkString readBulkString(Cursor cursor) throws IOException {
@@ -115,22 +102,6 @@ public final class RespDecoder {
 		expectCRLF(cursor);
 
 		return new RespBulkString(bytes);
-	}
-
-	private static RespArray readArray(Cursor cursor) throws IOException {
-		int count = readLength(cursor);
-
-		if (count < -1) {
-			throw new IOException("Invalid Array length: " + count);
-		}
-
-		List<RespValue> values = new ArrayList<>(Math.max(0, Math.min(count, 1024)));
-
-		for (int i = 0; i < count; i++) {
-			values.add(decodeValue(cursor));
-		}
-
-		return new RespArray(values);
 	}
 
 	private static int readLength(Cursor cursor) throws IOException {
