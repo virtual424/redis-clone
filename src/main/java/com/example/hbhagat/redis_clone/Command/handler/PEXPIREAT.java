@@ -1,5 +1,6 @@
 package com.example.hbhagat.redis_clone.Command.handler;
 
+import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
@@ -30,13 +31,7 @@ public final class PEXPIREAT implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-		long expiresAt;
-
-		try {
-			expiresAt = Long.parseLong(command.argument(1));
-		} catch (NumberFormatException e) {
-			return new RespError("ERR value is not an integer or out of range").encode();
-		}
+		long expiresAt = Arguments.parseLong(command.argument(1));
 
 		long[] result = { 0 };
 

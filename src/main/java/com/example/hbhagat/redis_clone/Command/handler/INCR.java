@@ -1,7 +1,9 @@
 package com.example.hbhagat.redis_clone.Command.handler;
 
+import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Command.RedisException;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
 import com.example.hbhagat.redis_clone.Protocol.RespInteger;
 import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
@@ -32,7 +34,6 @@ public final class INCR implements CommandHandler {
 
 		String key = command.argument(0);
 		long[] result = { 0 };
-		String[] error = { null };
 
 		mutationCoordinator.execute(() -> {
 			RedisObject object = store.peek(key);
@@ -64,31 +65,17 @@ public final class INCR implements CommandHandler {
 			}
 
 			if (!object.isString()) {
-				error[0] = "WRONGTYPE Operation against a key holding the wrong kind of value";
-
-				return Mutation.empty();
+				throw new RedisException("WRONGTYPE Operation against a key holding the wrong kind of value");
 			}
 
 			if (!object.isIntegerEncoded()) {
-				error[0] = "ERR value is not an integer or out of range";
-
-				return Mutation.empty();
+				throw new RedisException(Arguments.NOT_AN_INTEGER);
 			}
 
-			long current;
-
-			try {
-				current = Long.parseLong(new String(object.getValue(), StandardCharsets.UTF_8));
-			} catch (NumberFormatException e) {
-				error[0] = "ERR value is not an integer or out of range";
-
-				return Mutation.empty();
-			}
+			long current = Arguments.parseLong(new String(object.getValue(), StandardCharsets.UTF_8));
 
 			if (current == Long.MAX_VALUE) {
-				error[0] = "ERR increment or decrement would overflow";
-
-				return Mutation.empty();
+				throw new RedisException("ERR increment or decrement would overflow");
 			}
 
 			long incremented = current + 1;
@@ -100,10 +87,6 @@ public final class INCR implements CommandHandler {
 
 			return new Mutation(List.of(command));
 		});
-
-		if (error[0] != null) {
-			return new RespError(error[0]).encode();
-		}
 
 		return new RespInteger(result[0]).encode();
 	}

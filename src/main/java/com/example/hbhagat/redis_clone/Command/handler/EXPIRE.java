@@ -1,5 +1,6 @@
 package com.example.hbhagat.redis_clone.Command.handler;
 
+import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Protocol.RespError;
@@ -29,20 +30,13 @@ public final class EXPIRE implements CommandHandler {
 		}
 
 		String key = command.argument(0);
-		long seconds;
-
-		try {
-			seconds = Long.parseLong(command.argument(1));
-		} catch (NumberFormatException e) {
-			return new RespError("ERR value is not an integer or out of range").encode();
-		}
+		long seconds = Arguments.parseLong(command.argument(1));
 
 		if (seconds < 0) {
 			return new RespInteger(0).encode();
 		}
 
 		final long[] result = { 0 };
-		final long finalSeconds = seconds;
 
 		mutationCoordinator.execute(() -> {
 			RedisObject object = store.peek(key);
@@ -60,7 +54,7 @@ public final class EXPIRE implements CommandHandler {
 			long expiresAt;
 
 			try {
-				expiresAt = Math.addExact(System.currentTimeMillis(), Math.multiplyExact(finalSeconds, 1000L));
+				expiresAt = Math.addExact(System.currentTimeMillis(), Math.multiplyExact(seconds, 1000L));
 			} catch (ArithmeticException e) {
 				return Mutation.empty();
 			}

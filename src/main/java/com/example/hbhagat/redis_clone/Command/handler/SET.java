@@ -1,7 +1,9 @@
 package com.example.hbhagat.redis_clone.Command.handler;
 
+import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
+import com.example.hbhagat.redis_clone.Command.RedisException;
 import com.example.hbhagat.redis_clone.Config.RedisProperties;
 import com.example.hbhagat.redis_clone.Protocol.RespBulkString;
 import com.example.hbhagat.redis_clone.Protocol.RespConstants;
@@ -22,8 +24,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public final class SET implements CommandHandler {
-	private static final long INVALID_SYNTAX = Long.MIN_VALUE;
-	private static final long INVALID_EXPIRATION = Long.MIN_VALUE + 1;
+	private static final String SYNTAX_ERROR = "ERR syntax error";
+	private static final String INVALID_EXPIRATION = "ERR invalid expire time in 'set' command";
 	private final RedisStore store;
 	private final RedisProperties properties;
 	private final EvictionManager evictionManager;
@@ -45,14 +47,6 @@ public final class SET implements CommandHandler {
 		String key = args.get(0).utf8();
 		byte[] value = args.get(1).value();
 		long expirationMs = parseExpiration(args);
-
-		if (expirationMs == INVALID_SYNTAX) {
-			return new RespError("ERR syntax error").encode();
-		}
-
-		if (expirationMs == INVALID_EXPIRATION) {
-			return new RespError("ERR invalid expire time in 'set' command").encode();
-		}
 
 		mutationCoordinator.execute(() -> {
 			List<RedisCommand> mutations = new ArrayList<>();
@@ -106,31 +100,17 @@ public final class SET implements CommandHandler {
 		for (int i = 2; i < args.size(); i++) {
 			String option = args.get(i).utf8().toUpperCase(Locale.ROOT);
 
-			if (!option.equals("EX")) {
-				return INVALID_SYNTAX;
+			if (!option.equals("EX") || ++i >= args.size()) {
+				throw new RedisException(SYNTAX_ERROR);
 			}
 
-			if (++i >= args.size()) {
-				return INVALID_SYNTAX;
-			}
-
-			long seconds;
-
-			try {
-				seconds = Long.parseLong(args.get(i).utf8());
-			} catch (NumberFormatException e) {
-				return INVALID_EXPIRATION;
-			}
+			long seconds = Arguments.parseLong(args.get(i).utf8(), INVALID_EXPIRATION);
 
 			if (seconds <= 0) {
-				return INVALID_EXPIRATION;
+				throw new RedisException(INVALID_EXPIRATION);
 			}
 
-			try {
-				expirationMs = Math.multiplyExact(seconds, 1000L);
-			} catch (ArithmeticException e) {
-				return INVALID_EXPIRATION;
-			}
+			expirationMs = Arguments.multiplyExact(seconds, 1000L, INVALID_EXPIRATION);
 		}
 
 		return expirationMs;

@@ -1,5 +1,6 @@
 package com.example.hbhagat.redis_clone.Command.handler;
 
+import com.example.hbhagat.redis_clone.Command.Arguments;
 import com.example.hbhagat.redis_clone.Command.CommandHandler;
 import com.example.hbhagat.redis_clone.Command.RedisCommand;
 import com.example.hbhagat.redis_clone.Protocol.RespConstants;
@@ -19,25 +20,13 @@ public final class SLEEP implements CommandHandler {
 			return new RespError("ERR wrong number of arguments for 'SLEEP' command").encode();
 		}
 
-		final long durationSeconds;
-
-		try {
-			durationSeconds = Long.parseLong(command.argument(0));
-		} catch (NumberFormatException e) {
-			return new RespError("ERR value is not an integer or out of range").encode();
-		}
+		long durationSeconds = Arguments.parseLong(command.argument(0));
 
 		if (durationSeconds < 0) {
 			return new RespError("ERR invalid sleep duration").encode();
 		}
 
-		final long durationMillis;
-
-		try {
-			durationMillis = Math.multiplyExact(durationSeconds, 1_000L);
-		} catch (ArithmeticException e) {
-			return new RespError("ERR value is not an integer or out of range").encode();
-		}
+		long durationMillis = Arguments.multiplyExact(durationSeconds, 1_000L, Arguments.NOT_AN_INTEGER);
 
 		try {
 			Thread.sleep(durationMillis);
