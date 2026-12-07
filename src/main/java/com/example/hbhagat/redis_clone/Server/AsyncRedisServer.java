@@ -34,6 +34,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public final class AsyncRedisServer implements CommandLineRunner {
 	private static final Logger log = LoggerFactory.getLogger(AsyncRedisServer.class);
+	private static final int FAILURE_EXIT_CODE = 1;
 	private final RedisProperties redisProperties;
 	private final CommandDispatcher commandDispatcher;
 	private final ServerLifecycle lifecycle;
@@ -69,7 +70,6 @@ public final class AsyncRedisServer implements CommandLineRunner {
 			this.serverChannel = null;
 			this.selector = null;
 			this.boundPort = -1;
-			lifecycle.requestShutdownAndWait();
 		}
 	}
 
@@ -281,7 +281,16 @@ public final class AsyncRedisServer implements CommandLineRunner {
 				}
 			} catch (Throwable e) {
 				log.error("Redis event loop stopped unexpectedly", e);
+			} finally {
+				if (!lifecycle.isShuttingDown()) {
+					exitProcess();
+				}
 			}
 		});
+	}
+
+	private void exitProcess() {
+		log.error("Redis server is not running, exiting with code {}", FAILURE_EXIT_CODE);
+		new Thread(() -> System.exit(FAILURE_EXIT_CODE), "redis-exit").start();
 	}
 }

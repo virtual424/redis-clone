@@ -148,6 +148,8 @@ docker run -p 6369:6369 -v redis-clone-data:/data redis-clone
 
 The AOF is stored on the `/data` volume, so data survives container restarts.
 
+If the server cannot run, the process exits with code 1. Add `--restart on-failure` to have Docker start it again.
+
 ### Try persistence
 
 ```bash
@@ -185,6 +187,7 @@ The tests start real servers on free ports and talk to them over TCP. They cover
 - **Persistence:** data and TTLs survive a restart, keys that expired while the server was down are gone, a crash in the middle of a write, `BGREWRITEAOF` compaction
 - **Expiry:** keys nobody reads are still deleted, the 25% rule stops early, the TTL index stays in sync
 - **Server:** `MULTI`/`EXEC`, eviction at the key limit, the `max-clients` limit
+- **Startup:** if the port is taken or the AOF is corrupted, the process logs why and exits with code 1
 
 ### Benchmark on your machine
 
