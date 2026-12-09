@@ -8,6 +8,7 @@ import com.example.hbhagat.redis_clone.Protocol.RespBulkString;
 import com.example.hbhagat.redis_clone.Protocol.RespValue;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -19,13 +20,11 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
 import jakarta.annotation.PreDestroy;
 
 import com.example.hbhagat.redis_clone.Storage.Core.RedisObject;
 import com.example.hbhagat.redis_clone.Storage.Core.RedisStore;
-import com.example.hbhagat.redis_clone.Storage.Mutation.Mutation;
+import com.example.hbhagat.redis_clone.Storage.Mutation.WriteLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -36,7 +35,7 @@ public final class AppendOnlyFileManager {
 	private static final String MISCONF = "MISCONF Errors writing to the AOF file, writes are disabled until the disk problem is fixed";
 	private final RedisProperties properties;
 	private final RedisStore store;
-	private final ReentrantLock mutationLock = new ReentrantLock(true);
+	private final WriteLock writeLock;
 	private final AtomicBoolean rewriting = new AtomicBoolean(false);
 	private final Object rewriteBufferLock = new Object();
 	private final List<RedisCommand> rewriteBuffer = new ArrayList<>();
@@ -50,56 +49,30 @@ public final class AppendOnlyFileManager {
 		return thread;
 	});
 
-	public AppendOnlyFileManager(RedisProperties properties, RedisStore store) {
+	public AppendOnlyFileManager(RedisProperties properties, RedisStore store, WriteLock writeLock) {
 		this.properties = properties;
 		this.store = store;
+		this.writeLock = writeLock;
 	}
 
-	public void executeMutation(Supplier<Mutation> mutationSupplier) {
-		if (mutationSupplier == null) {
+	public void ensureWritable() {
+		if (!writesDisabled) {
 			return;
 		}
 
-		mutationLock.lock();
-
-		try {
-			if (writesDisabled) {
-				if (!aofWritable()) {
-					throw new RedisException(MISCONF);
-				}
-
-				writesDisabled = false;
-				log.info("AOF is writable again, accepting writes");
-			}
-
-			Mutation mutation = mutationSupplier.get();
-
-			if (mutation == null || mutation.isEmpty()) {
-				return;
-			}
-
-			appendMutationInternal(mutation);
-		} finally {
-			mutationLock.unlock();
+		if (!aofWritable()) {
+			throw new RedisException(MISCONF);
 		}
+
+		writesDisabled = false;
+		log.info("AOF is writable again, accepting writes");
 	}
 
-	public <T> T runExclusively(Supplier<T> work) {
-		mutationLock.lock();
-
-		try {
-			return work.get();
-		} finally {
-			mutationLock.unlock();
-		}
-	}
-
-	private void appendMutationInternal(Mutation mutation) {
-		if (mutation == null || mutation.isEmpty() || loading) {
+	public void append(List<RedisCommand> commands) {
+		if (commands == null || commands.isEmpty() || loading) {
 			return;
 		}
 
-		List<RedisCommand> commands = mutation.commands();
 		appendCommands(commands);
 
 		if (rewriting.get()) {
@@ -184,9 +157,7 @@ public final class AppendOnlyFileManager {
 	}
 
 	public void rewrite() {
-		mutationLock.lock();
-
-		try {
+		writeLock.run(() -> {
 			if (!rewriting.compareAndSet(false, true)) {
 				return;
 			}
@@ -197,9 +168,7 @@ public final class AppendOnlyFileManager {
 
 			List<RedisCommand> snapshot = snapshotStore();
 			rewriteExecutor.submit(() -> performRewrite(snapshot));
-		} finally {
-			mutationLock.unlock();
-		}
+		});
 	}
 
 	private List<RedisCommand> snapshotStore() {
@@ -235,9 +204,7 @@ public final class AppendOnlyFileManager {
 		try {
 			Files.deleteIfExists(temp);
 			writeCommands(temp, snapshot);
-			mutationLock.lock();
-
-			try {
+			writeLock.run(() -> {
 				List<RedisCommand> pending;
 
 				synchronized (rewriteBufferLock) {
@@ -248,9 +215,7 @@ public final class AppendOnlyFileManager {
 				appendCommandsToFile(temp, pending);
 				moveAtomically(temp, target);
 				rewriting.set(false);
-			} finally {
-				mutationLock.unlock();
-			}
+			});
 		} catch (Exception e) {
 			rewriting.set(false);
 
@@ -317,11 +282,15 @@ public final class AppendOnlyFileManager {
 		}
 	}
 
-	private void moveAtomically(Path source, Path target) throws IOException {
+	private void moveAtomically(Path source, Path target) {
 		try {
-			Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-		} catch (AtomicMoveNotSupportedException e) {
-			Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+			try {
+				Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException("Unable to replace the AOF file", e);
 		}
 	}
 

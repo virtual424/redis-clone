@@ -7,9 +7,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class MutationCoordinator {
+	private final WriteLock writeLock;
 	private final AppendOnlyFileManager aofManager;
 
-	public MutationCoordinator(AppendOnlyFileManager aofManager) {
+	public MutationCoordinator(WriteLock writeLock, AppendOnlyFileManager aofManager) {
+		this.writeLock = writeLock;
 		this.aofManager = aofManager;
 	}
 
@@ -18,7 +20,14 @@ public final class MutationCoordinator {
 			return;
 		}
 
-		aofManager.executeMutation(mutationSupplier);
+		writeLock.run(() -> {
+			aofManager.ensureWritable();
+			Mutation mutation = mutationSupplier.get();
+
+			if (mutation != null && !mutation.isEmpty()) {
+				aofManager.append(mutation.commands());
+			}
+		});
 	}
 
 	public boolean writesDisabled() {
@@ -26,6 +35,6 @@ public final class MutationCoordinator {
 	}
 
 	public <T> T runExclusively(Supplier<T> work) {
-		return aofManager.runExclusively(work);
+		return writeLock.call(work);
 	}
 }

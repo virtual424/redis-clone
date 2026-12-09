@@ -27,6 +27,7 @@ import com.example.hbhagat.redis_clone.Storage.Eviction.EvictionManager;
 import com.example.hbhagat.redis_clone.Storage.Eviction.SimpleFirstEvictionPolicy;
 import com.example.hbhagat.redis_clone.Storage.Expiration.ExpirationManager;
 import com.example.hbhagat.redis_clone.Storage.Mutation.MutationCoordinator;
+import com.example.hbhagat.redis_clone.Storage.Mutation.WriteLock;
 import com.example.hbhagat.redis_clone.Storage.Persistence.AofLoader;
 import com.example.hbhagat.redis_clone.Storage.Persistence.AppendOnlyFileManager;
 import com.example.hbhagat.redis_clone.Storage.Statistics.RedisKeyspaceStatistics;
@@ -51,8 +52,9 @@ public final class TestRedis implements AutoCloseable {
 		properties.setAofFile(aofFile.toString());
 		customizer.accept(properties);
 		store = new RedisStore();
-		aof = new AppendOnlyFileManager(properties, store);
-		mutations = new MutationCoordinator(aof);
+		WriteLock writeLock = new WriteLock();
+		aof = new AppendOnlyFileManager(properties, store, writeLock);
+		mutations = new MutationCoordinator(writeLock, aof);
 		expiration = new ExpirationManager(store, mutations);
 
 		EvictionManager eviction = new EvictionManager(
